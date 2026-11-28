@@ -13,7 +13,7 @@ Com base nessas informações, o sistema calcula métricas avançadas de carga d
   - **TRIMP (Training Impulse)**: Medição da intensidade/volume do treino baseada em frequência cardíaca e potência (FTP/LTHR).
   - **ACWR (Acute:Chronic Workload Ratio)**: Razão entre a carga aguda (fadiga dos últimos 7 dias) e a carga crônica (aptidão dos últimos 28 dias) para prever o risco de lesões.
 - **Deduplicação Inteligente**: Mescla atividades do Garmin e Strava de forma inteligente, evitando duplicar registros de treinos sincronizados em ambas as plataformas.
-- **Interpretação por Inteligência Artificial**: Utiliza o modelo `gemini-3.8-flash` (com fallback resiliente para `gemini-3.5-flash` e `gemini-2.5-flash`) para analisar a saúde física, a tendência de carga e sugerir a melhor ação do dia (ex: treino intervalado, rodagem regenerativa ou descanso total).
+- **Interpretação por Inteligência Artificial**: Utiliza o modelo `gemini-4-hydrogen` (com fallback resiliente para `gemini-3.8-flash`, `gemini-3.5-flash` e `gemini-2.5-flash`) para analisar a saúde física, a tendência de carga e sugerir a melhor ação do dia (ex: treino intervalado, rodagem regenerativa ou descanso total).
 - **Dashboard Premium**: Interface moderna em HTML, medidores visuais de ACWR (zonas ideal, cautela e perigo), acompanhamento de VO2 Max, histórico de sono e filtros temporais.
 
 ---
@@ -78,8 +78,13 @@ Abra o `.env` e preencha as variáveis de configuração:
 - `GARMIN_PASSWORD`: Sua senha do Garmin Connect.
 - `GARMINTOKENS`: Diretório para salvar os tokens de sessão (`.garminconnect` por padrão) para evitar múltiplos logins e bloqueios de limite de taxa (rate limits).
 
-### 2. Chave da API Gemini (Opcional)
-- `GEMINI_API_KEY`: Sua chave de API da Google AI Studio. Se não for informada, o sistema usará um algoritmo heurístico determinístico local para gerar as recomendações diárias.
+### 2. Provedor de IA: Claude ou Gemini (Opcional)
+- `AI_PROVIDER`: `claude` ou `gemini` (padrão: `gemini`).
+  - `claude`: usa o Claude Code CLI (`claude -p`) com a sua assinatura Claude (Pro/Max), sem custo extra além da cota do plano. Requer o Claude Code instalado e logado (rode `claude` uma vez para fazer login). A variável `ANTHROPIC_API_KEY` é removida do ambiente da chamada para garantir que nunca haja cobrança pela API.
+  - Se o Claude falhar, o sistema tenta o Gemini e, por último, as regras locais.
+- `CLAUDE_MODEL`: modelo do Claude Code (`sonnet`, `opus` ou `haiku`; padrão: `sonnet`).
+- `CLAUDE_BIN`: caminho do executável `claude` (opcional; útil no cron, onde o `PATH` é reduzido).
+- `GEMINI_API_KEY`: Sua chave de API da Google AI Studio. Se nenhum provedor de IA funcionar, o sistema usará um algoritmo heurístico determinístico local para gerar as recomendações diárias.
 
 ### 3. Integração com o Strava (Opcional)
 Para buscar treinos externos (como MyWhoosh ou Zwift sincronizados no Strava):

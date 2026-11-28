@@ -3,7 +3,7 @@
 interpret_briefing.py
 
 Interpretation layer for Garmin health data.
-Uses Google Gemini API to analyze the numerical data and generate a personalized training recommendation.
+Uses Claude Code (claude -p) or the Google Gemini API to analyze the numerical data and generate a personalized training recommendation.
 """
 
 import os
@@ -465,6 +465,67 @@ def generate_local_fallback(data):
     final_text += f"**Ação do Dia:**\n🎯 **{action}**: {reason}\n"
     return final_text
 
+CLAUDE_SYSTEM_PROMPT = (
+    "Você é um assistente de fisiologia do exercício e treinamento esportivo. "
+    "Responda apenas com o conteúdo pedido, no formato solicitado."
+)
+
+
+def generate_with_claude(prompt):
+    """Generate the briefing via the Claude Code CLI (`claude -p`), using the
+    logged-in Claude subscription. Returns the text, or None on failure."""
+    import shutil
+    import subprocess
+
+    model = os.getenv("CLAUDE_MODEL", "sonnet").strip() or "sonnet"
+    claude_bin = (
+        os.getenv("CLAUDE_BIN")
+        or shutil.which("claude")
+        or os.path.expanduser("~/.local/bin/claude")
+    )
+    if not os.path.exists(claude_bin):
+        print(f"Error: Claude Code CLI not found ('{claude_bin}'). Set CLAUDE_BIN in .env.", file=sys.stderr)
+        return None
+
+    # Drop ANTHROPIC_API_KEY so the call always uses the subscription login
+    # instead of being billed to the pay-as-you-go API.
+    env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+
+    cmd = [
+        claude_bin, "-p",
+        "--model", model,
+        "--tools", "",
+        "--no-session-persistence",
+        "--system-prompt", CLAUDE_SYSTEM_PROMPT,
+        "--output-format", "json",
+    ]
+
+    print(f"Trying Claude Code (model: {model})...", file=sys.stderr)
+    try:
+        result = subprocess.run(
+            cmd, input=prompt, capture_output=True, text=True, env=env, timeout=300
+        )
+    except subprocess.TimeoutExpired:
+        print("Error: Claude Code timed out after 300s.", file=sys.stderr)
+        return None
+
+    try:
+        out = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        err = (result.stderr or result.stdout).strip()[:500]
+        print(f"Error: Claude Code returned invalid output (exit {result.returncode}): {err}", file=sys.stderr)
+        return None
+
+    text = (out.get("result") or "").strip()
+    if result.returncode != 0 or out.get("is_error") or not text:
+        print(f"Error from Claude Code (exit {result.returncode}): {text[:500]}", file=sys.stderr)
+        return None
+
+    used_models = ", ".join(out.get("modelUsage") or {}) or model
+    print(f"Successfully generated briefing using Claude Code ({used_models})!", file=sys.stderr)
+    return text
+
+
 def main():
     from pathlib import Path
     project_dir = Path(__file__).parent.resolve()
@@ -489,8 +550,19 @@ def main():
         sys.exit(1)
 
     api_key = os.getenv("GEMINI_API_KEY")
+    provider = os.getenv("AI_PROVIDER", "gemini").strip().lower()
     final_text = ""
-    if not api_key:
+
+    if provider == "claude":
+        final_text = generate_with_claude(get_briefing_prompt(data)) or ""
+        if not final_text:
+            print("Claude Code failed. Falling back to Gemini...", file=sys.stderr)
+    elif provider != "gemini":
+        print(f"Warning: unknown AI_PROVIDER '{provider}'. Using Gemini...", file=sys.stderr)
+
+    if final_text:
+        pass
+    elif not api_key:
         print("Warning: GEMINI_API_KEY environment variable not set. Using local deterministic fallback rules...", file=sys.stderr)
         final_text = generate_local_fallback(data)
     else:
@@ -498,7 +570,7 @@ def main():
         import time
         import random
         
-        models_to_try = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-2.5-flash"]
+        models_to_try = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash", "gemini-2.5-flash"]
         success = False
         
         try:

@@ -1,19 +1,20 @@
-🔋 Briefing Diário — 22/08/2026
+🔋 Briefing Diário — 28/11/2026
 
-**Recuperação:** 🟡 Amarelo
-Apesar de ter acordado com o Body Battery em 100 (recarga de +20 durante a noite), seu sono foi curto, com apenas 05:49:00 de duração e um Sleep Score de 74 (Razoável), impactando a restauração do sistema nervoso central (fase REM em 18%). No entanto, sua fisiologia respondeu muito bem: a VFC (HRV) noturna registrou média sólida de 52 ms com pico de 74 ms, enquanto sua Frequência Cardíaca de Repouso (FCR) despencou para excelentes 47 bpm (frente à média de 7d de 63 bpm), sinalizando excelente tônus vagal. Com 30.3 horas de tempo de recuperação pendentes e SpO2 estável em 97%, você está em um estado de prontidão moderada, exigindo atenção ao desgaste acumulado ao longo do dia (Body Battery atual em 45).
+**Recuperação:** 🟡
+Sono de 7h45 com Sleep Score 80 (Bom): sono profundo 1h07 (14%), leve 5h43 (74%), REM 55min (12%) e apenas 5min acordado. Profundo e REM ficaram abaixo do ideal (16–33% e 21–31%), e o estresse no sono foi "Regular". A VFC noturna foi de 50 ms (pico de 5 min: 73 ms), status UNBALANCED, no limite inferior da faixa de equilíbrio (51–60 ms). A FC de repouso está em 54 bpm vs. 51 bpm da média de 7 dias (+3 bpm), sinal leve de fadiga residual. Body Battery em 65 (recarga de 61 no sono, gasto de 4, 66 ao acordar), prontidão baixa (49, "Ouça seu corpo") e tempo de recuperação de 1 h. Respiração em 15 rpm e SpO2 média de 95% (mínima de 88%, última leitura de 96%), levemente abaixo da faixa ideal.
 
-**Carga:** 🟢 Verde
-Seu status oficial de treino no Garmin é **Ápice (PEAKING)**, indicando que você está no momento de máxima eficiência neuromuscular e prontidão para performance. Seu ACWR combinado (considerando ciclismo e corrida) está perfeitamente ajustado em **0.9** (zona ideal de estímulo seguro), refletindo uma distribuição de carga muito consistente na última semana. Contudo, o equilíbrio de carga do seu Garmin indica um **Déficit de Baixo Aeróbico** (294 frente ao alvo mínimo de 380), resultado do alto volume de treinos intensos e moderados nas sessões recentes do MyWhoosh.
+**Carga:** 🟢
+Status Garmin **Produtivo** (PRODUCTIVE_5), com ACWR de 0,8 (ótimo), carga aguda de 213 vs. crônica de 237, e tendência de fitness positiva. A semana foi estável, com dois treinos de intensidade semelhante (TRIMP ~50 cada, em 23/11 e 26/11) e nenhum pico de carga. O equilíbrio de carga mostra **escassez anaeróbica** (11,8 vs. mínimo de 109), enquanto baixo aeróbico (333) e alto aeróbico (450) estão dentro das faixas-alvo.
 
-**Performance:** 🟢 Verde
-Seu VO2Max de corrida está em 43.3 (classificado como "Satisfatório" para a sua faixa etária de 39 anos) e o de ciclismo em 44.4 ("Bom"), garantindo-lhe uma **Idade Fitness de 33.5 anos** — uma vantagem biológica fantástica de 5.5 anos a menos que sua idade cronológica. Seu Limiar de Lactato está estabelecido em uma frequência cardíaca muito competitiva de **169 bpm**. Com base nesses parâmetros, o Garmin projeta tempos sólidos para suas metas: 5k para 26:41 (pace de 05:20), 10k para 56:37 (pace de 05:39) e Meia Maratona para 02:09:33 (pace de 06:08).
+**Performance:** 🟢
+VO2Max combinado de 44,0 (corrida 45,0 / ciclismo estimado 36,5), classificação Cooper **Bom** para a corrida (44,0–48,3) e no limite inferior do Satisfatório no combinado. A Idade Fitness é de 34,3 anos vs. 39 cronológicos (alcançável: 33,6). Previsões Garmin: 5k em 25:58 (5:11/km), 10k em 55:58 (5:35/km), 21k em 2:08:36 (6:05/km) e maratona em 4:45:19 (6:45/km). Os dados de limiar de lactato (FC 176 bpm) têm ritmo inconsistente (54:32/km) e devem ser desconsiderados até nova medição.
 
 **Análise Integrada:** 🔍
-O cenário hoje é altamente favorável: você está fisiologicamente em "Ápice" e com excelente resposta cardíaca de repouso (FCR de 47 bpm), mas limitado estruturalmente pelo sono curto (menos de 6 horas) e pelo déficit de carga de baixa intensidade (aeróbico de base). Como hoje não há treino de corrida agendado na planilha RUNNA, utilizaremos o ciclismo indoor para corrigir o seu balanço de carga sem gerar impacto articular, aproveitando sua excelente resposta cardiovascular de forma controlada e regenerativa.
+A carga está estável e produtiva, e a base aeróbica está bem construída. Já a recuperação está em nível moderado: VFC no limite inferior do equilíbrio, FC de repouso 3 bpm acima da média e prontidão baixa, apesar de bom sono. O padrão dominante é "pronto para trabalho leve, não para qualidade", o que combina com o treino fácil do Runna: ele mantém o volume sem pressionar a recuperação.
 
 **Ação do Dia:** 🎯
-Como hoje é sábado e não há corrida agendada, sua missão é realizar um treino de ciclismo focado em corrigir o seu déficit de baixo aeróbico, respeitando sua recuperação intermediária.
-
-Acesse a categoria **Endurance** no aplicativo MyWhoosh e selecione o workout **Aerobic Base Builder 60min (LOAD previsto: ~52)**. 
-*   **Estratégia de Execução:** Mantenha a cadência alta (entre 85 e 95 RPM) e o foco estrito na Zona 2 de potência (suave e constante). O objetivo fisiológico é gerar capilarização muscular e eficiência mitocondrial sem estressar o sistema nervoso simpático, preparando o seu corpo para os próximos treinos de corrida da planilha. Ao finalizar, priorize a hidratação e busque dormir pelo menos 8 horas esta noite.
+Execute o treino do Runna: **5,5 km de corrida leve (35–40 min)**.
+- **Ritmo:** conversa fácil, nunca mais rápido que 6:45/km. É um limite, não um alvo, então vale correr entre 6:45 e 7:15/km se o corpo pedir.
+- **Zona de FC:** Z1–Z2, idealmente abaixo de ~140 bpm (cerca de 75% da FCmáx de 189 bpm). Se a FC subir acima disso, reduza o ritmo ou alterne com caminhada curta.
+- **Estratégia:** comece bem devagar nos primeiros 10 min, mantenha o ritmo constante e termine sem acelerar. Como a prontidão está baixa (49), interrompa ou encurte a sessão se a sensação for de peso nas pernas.
+- **Pós-treino:** hidratação, refeição com carboidrato e proteína e sono regular à noite, para recuperar a VFC. Como o estímulo anaeróbico está em falta, converse com seu plano sobre incluir tiros curtos em um dia de recuperação melhor, e não hoje.
