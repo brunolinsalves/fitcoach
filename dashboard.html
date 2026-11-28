@@ -1,533 +1,719 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Treino Dashboard | 28/11/2026</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #0f172a;
-            color: #f8fafc;
-            min-height: 100vh;
-            padding: 2rem;
-        }
-
-        .container {
-            max-width: 1000px;
-            margin: 0 auto;
-        }
-
-        .glass-panel {
-            background: #1e293b;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 16px;
-            padding: 1.5rem;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        }
-
-        .hero-briefing {
-            font-size: 1.1rem;
-            line-height: 1.6;
-        }
-
-        /* Metrics */
-        .metric-card h3 {
-            font-size: 0.9rem;
-            color: #94a3b8;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 0.5rem;
-        }
-
-        .metric-value {
-            font-size: 2rem;
-            font-weight: 700;
-            margin-bottom: 0.5rem;
-        }
-
-        .metric-sub {
-            font-size: 0.85rem;
-            color: #94a3b8;
-        }
-
-        /* Dynamic Colors */
-        .color-green { color: #10b981; }
-        .color-yellow { color: #f59e0b; }
-        .color-red { color: #ef4444; }
-        .color-gray { color: #94a3b8; }
-        .color-blue { color: #3b82f6; }
-        .color-purple { color: #8b5cf6; }
-
-        /* Gauge styles */
-        .gauge-container {
-            margin-top: 1rem;
-            margin-bottom: 1rem;
-        }
-        
-        .gauge-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            margin-bottom: 0.5rem;
-        }
-
-        .gauge-value {
-            font-size: 2.2rem;
-            font-weight: 700;
-        }
-
-        .gauge-zone {
-            font-size: 0.8rem;
-            font-weight: 600;
-            padding: 0.2rem 0.6rem;
-            border-radius: 6px;
-        }
-
-        .zone-gray {
-            background: rgba(148, 163, 184, 0.15);
-            color: #94a3b8;
-            border: 1px solid rgba(148, 163, 184, 0.3);
-        }
-        .zone-green {
-            background: rgba(16, 185, 129, 0.15);
-            color: #10b981;
-            border: 1px solid rgba(16, 185, 129, 0.3);
-        }
-        .zone-yellow {
-            background: rgba(245, 158, 11, 0.15);
-            color: #f59e0b;
-            border: 1px solid rgba(245, 158, 11, 0.3);
-        }
-        .zone-red {
-            background: rgba(239, 68, 68, 0.15);
-            color: #ef4444;
-            border: 1px solid rgba(239, 68, 68, 0.3);
-        }
-        .zone-blue {
-            background: rgba(59, 130, 246, 0.15);
-            color: #3b82f6;
-            border: 1px solid rgba(59, 130, 246, 0.3);
-        }
-        .zone-purple {
-            background: rgba(139, 92, 246, 0.15);
-            color: #8b5cf6;
-            border: 1px solid rgba(139, 92, 246, 0.3);
-        }
-
-        .gauge-bar-container {
-            position: relative;
-            height: 10px;
-            background: linear-gradient(to right, 
-                #64748b 0%, #64748b 40%, 
-                #10b981 40%, #10b981 65%, 
-                #f59e0b 65%, #f59e0b 75%, 
-                #ef4444 75%, #ef4444 100%
-            );
-            border-radius: 5px;
-            margin-bottom: 0.5rem;
-        }
-
-        .gauge-marker {
-            width: 8px;
-            height: 18px;
-            background-color: #ffffff;
-            border-radius: 4px;
-            box-shadow: 0 0 5px rgba(255,255,255,0.8);
-            position: relative;
-            top: -4px;
-        }
-
-        /* Activities Section */
-        .activities-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 1.5rem;
-        }
-        
-        .activities-header h2 {
-            font-size: 1.5rem;
-            color: #f8fafc;
-        }
-
-
-
-        /* Table */
-        .table-container {
-            overflow-x: auto;
-        }
-        
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-        }
-
-        th, td {
-            padding: 1rem;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-        }
-
-        th {
-            font-size: 0.85rem;
-            color: #94a3b8;
-            text-transform: uppercase;
-            font-weight: 600;
-        }
-
-        tbody tr {
-            transition: background 0.2s ease;
-        }
-
-        tbody tr:hover {
-            background: rgba(255,255,255,0.03);
-        }
-        
-        .source-badge {
-            display: inline-block;
-            padding: 0.2rem 0.5rem;
-            border-radius: 4px;
-            font-size: 0.7rem;
-            font-weight: bold;
-            text-transform: uppercase;
-        }
-        
-        .no-data {
-            text-align: center;
-            padding: 2rem;
-            color: #94a3b8;
-        }
-
-        /* Responsive styling for mobile/email clients */
-        @media (max-width: 600px) {
-            body { padding: 1rem; }
-            .responsive-table tr {
-                display: block !important;
-                width: 100% !important;
-            }
-            .responsive-table td {
-                display: block !important;
-                width: 100% !important;
-                padding-right: 0 !important;
-                margin-bottom: 1rem !important;
-            }
-            .activities-header {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 1rem;
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitCoach — Entenda seus dados</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --text: #191919;
+  --text-2: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11,11,11,0.10);
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+  --muted-mark: #b8b8b8;
+  --band: rgba(102,102,102,0.12);
+  --good-text: #006c10;
+  --obs-bg: #eef4fc; --int-bg: #eefaf6; --lim-bg: #fdf4e6;
+  --warn-bg: #fff6e0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --text: #efefef; --text-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+    --muted-mark: #5a5a5a; --band: rgba(156,156,156,0.16); --good-text: #53c556;
+    --obs-bg: #16222f; --int-bg: #13261f; --lim-bg: #2a2214; --warn-bg: #2a2410;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --text: #efefef; --text-2: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+  --muted-mark: #5a5a5a; --band: rgba(156,156,156,0.16); --good-text: #53c556;
+  --obs-bg: #16222f; --int-bg: #13261f; --lim-bg: #2a2214; --warn-bg: #2a2410;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--text);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 20px; margin: 0 0 4px; }
+h3 { font-size: 15px; margin: 0 0 8px; }
+.sub { color: var(--text-2); margin: 0; }
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 20px; margin-top: 16px;
+}
+.legend-row { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font-size: 13px; color: var(--text-2); }
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600;
+  padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--text);
+}
+.badge.obs { background: var(--obs-bg); }
+.badge.int { background: var(--int-bg); }
+.badge.lim { background: var(--lim-bg); }
+.banner { background: var(--warn-bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; margin-top: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.tile .label { font-size: 13px; color: var(--text-2); }
+.tile .value { font-size: 28px; font-weight: 650; margin: 2px 0; }
+.tile .unit { font-size: 14px; font-weight: 400; color: var(--text-2); }
+.tile .delta { font-size: 13px; color: var(--text-2); }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px; position: sticky; top: 0; z-index: 5; background: var(--page); padding: 8px 0; }
+.filters button {
+  font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+}
+.filters button[aria-pressed="true"] { font-weight: 700; border-color: var(--text); }
+.filters .note { font-size: 13px; color: var(--text-2); }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; margin-top: 4px; }
+nav.toc a { color: var(--text-2); }
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 13px; padding: 2px 10px; border-radius: 999px; background: var(--page); border: 1px solid var(--border); }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 16px; }
+.chart-box h3 { font-weight: 600; }
+.chart-box .caption { font-size: 13px; color: var(--text-2); margin: -4px 0 8px; }
+.canvas-wrap { position: relative; height: 260px; }
+details { margin-top: 8px; font-size: 13px; }
+summary { cursor: pointer; color: var(--text-2); }
+.table-scroll { overflow-x: auto; max-height: 280px; overflow-y: auto; margin-top: 6px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { color: var(--text-2); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 18px; }
+.step { border: 1px solid var(--border); border-radius: 10px; padding: 12px; position: relative; }
+.step .k { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+.step p { margin: 4px 0 0; }
+.evidence { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; }
+.ev { border-radius: 10px; padding: 12px; border: 1px solid var(--border); }
+.ev.obs { background: var(--obs-bg); } .ev.int { background: var(--int-bg); } .ev.lim { background: var(--lim-bg); }
+.ev ul { margin: 8px 0 0; padding-left: 18px; }
+.ev li { margin-bottom: 6px; }
+.empty { color: var(--text-2); font-style: italic; }
+sup a { text-decoration: none; font-weight: 600; color: var(--s1); }
+.items { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 12px; }
+.item { border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+.item p { margin: 6px 0 0; }
+.item .badge { margin-right: 4px; }
+ol.refs { padding-left: 22px; }
+ol.refs li { margin-bottom: 8px; }
+ol.refs a { color: var(--s1); word-break: break-word; }
+.small { font-size: 13px; color: var(--text-2); }
+.loadbal { display: grid; gap: 10px; margin-top: 8px; }
+.lb-row .lb-label { display: flex; justify-content: space-between; font-size: 13px; }
+.lb-track { position: relative; height: 12px; background: var(--page); border-radius: 6px; border: 1px solid var(--border); margin-top: 4px; }
+.lb-target { position: absolute; top: 0; bottom: 0; background: var(--band); border-left: 2px solid var(--axis); border-right: 2px solid var(--axis); }
+.lb-value { position: absolute; top: 1px; bottom: 1px; left: 0; background: var(--s1); border-radius: 0 4px 4px 0; }
+@media (max-width: 600px) {
+  .canvas-wrap { height: 220px; }
+  .tile .value { font-size: 24px; }
+}
+</style>
 </head>
 <body>
-
-<div class="container">
-    
-        <div style="background-color: #1e293b; border-left: 5px solid #3b82f6; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 20px 24px; margin-bottom: 24px; box-sizing: border-box;">
-            <div style="margin-bottom: 8px;">
-                <span style="font-size: 0.8rem; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.05em;">📅 TREINO AGENDADO NO PLANO (RUNNA PLAN)</span>
-            </div>
-            <div style="font-size: 1.25rem; font-weight: 700; color: #ffffff; margin-bottom: 12px; line-height: 1.3;">🏃 5,5km leve • 5,5km</div>
-            <div style="font-size: 0.95rem; color: #f8fafc; line-height: 1.6; background-color: #0f172a; padding: 14px 16px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.08);">
-                Corrida leve • 5\,5km • 35m - 40m\n\n5\,5km de corrida leve em um ritmo de conversa (não mais rápido do que 6:45/km). Esse é um limite\, não um alvo - corra no ritmo que você achar mais leve!\n\n📲 Visualize no aplicativo Runna: <a href="https://club.runna.com/n9Tx/workout?dayId=d818388c-369d-48be-8b00-f97e1d001654_plan_week_1_EASY_RUN_0&weekIndex=1" target="_blank" style="color: #38bdf8; text-decoration: underline; font-weight: 600; word-break: break-all;">https://club.runna.com/n9Tx/workout?dayId=d818388c-369d-48be-8b00-f97e1d001654_plan_week_1_EASY_RUN_0&weekIndex=1</a>
-            </div>
-        </div>
-        
-    <div class="glass-panel hero-briefing" id="briefing-content">
-        <p style='margin-bottom: 12px; color: #cbd5e1;'>🔋 Briefing Diário — 28/11/2026</p>
-<p style='margin-bottom: 12px; color: #cbd5e1;'><strong style="color: #ffffff;">Recuperação:</strong> 🟡</p>
-<p style='margin-bottom: 12px; color: #cbd5e1;'>Sono de 7h45 com Sleep Score 80 (Bom): sono profundo 1h07 (14%), leve 5h43 (74%), REM 55min (12%) e apenas 5min acordado. Profundo e REM ficaram abaixo do ideal (16–33% e 21–31%), e o estresse no sono foi "Regular". A VFC noturna foi de 50 ms (pico de 5 min: 73 ms), status UNBALANCED, no limite inferior da faixa de equilíbrio (51–60 ms). A FC de repouso está em 54 bpm vs. 51 bpm da média de 7 dias (+3 bpm), sinal leve de fadiga residual. Body Battery em 65 (recarga de 61 no sono, gasto de 4, 66 ao acordar), prontidão baixa (49, "Ouça seu corpo") e tempo de recuperação de 1 h. Respiração em 15 rpm e SpO2 média de 95% (mínima de 88%, última leitura de 96%), levemente abaixo da faixa ideal.</p>
-<p style='margin-bottom: 12px; color: #cbd5e1;'><strong style="color: #ffffff;">Carga:</strong> 🟢</p>
-<p style='margin-bottom: 12px; color: #cbd5e1;'>Status Garmin <strong style="color: #ffffff;">Produtivo</strong> (PRODUCTIVE_5), com ACWR de 0,8 (ótimo), carga aguda de 213 vs. crônica de 237, e tendência de fitness positiva. A semana foi estável, com dois treinos de intensidade semelhante (TRIMP ~50 cada, em 23/11 e 26/11) e nenhum pico de carga. O equilíbrio de carga mostra <strong style="color: #ffffff;">escassez anaeróbica</strong> (11,8 vs. mínimo de 109), enquanto baixo aeróbico (333) e alto aeróbico (450) estão dentro das faixas-alvo.</p>
-<p style='margin-bottom: 12px; color: #cbd5e1;'><strong style="color: #ffffff;">Performance:</strong> 🟢</p>
-<p style='margin-bottom: 12px; color: #cbd5e1;'>VO2Max combinado de 44,0 (corrida 45,0 / ciclismo estimado 36,5), classificação Cooper <strong style="color: #ffffff;">Bom</strong> para a corrida (44,0–48,3) e no limite inferior do Satisfatório no combinado. A Idade Fitness é de 34,3 anos vs. 39 cronológicos (alcançável: 33,6). Previsões Garmin: 5k em 25:58 (5:11/km), 10k em 55:58 (5:35/km), 21k em 2:08:36 (6:05/km) e maratona em 4:45:19 (6:45/km). Os dados de limiar de lactato (FC 176 bpm) têm ritmo inconsistente (54:32/km) e devem ser desconsiderados até nova medição.</p>
-<p style='margin-bottom: 12px; color: #cbd5e1;'><strong style="color: #ffffff;">Análise Integrada:</strong> 🔍</p>
-<p style='margin-bottom: 12px; color: #cbd5e1;'>A carga está estável e produtiva, e a base aeróbica está bem construída. Já a recuperação está em nível moderado: VFC no limite inferior do equilíbrio, FC de repouso 3 bpm acima da média e prontidão baixa, apesar de bom sono. O padrão dominante é "pronto para trabalho leve, não para qualidade", o que combina com o treino fácil do Runna: ele mantém o volume sem pressionar a recuperação.</p>
-<p style='margin-bottom: 12px; color: #cbd5e1;'><strong style="color: #ffffff;">Ação do Dia:</strong> 🎯</p>
-<p style='margin-bottom: 12px; color: #cbd5e1;'>Execute o treino do Runna: <strong style="color: #ffffff;">5,5 km de corrida leve (35–40 min)</strong>.</p>
-<ul style='margin-left: 20px; margin-top: 8px; margin-bottom: 16px; padding-left: 0;'>
-<li style='margin-bottom: 8px; color: #cbd5e1;'><strong style="color: #ffffff;">Ritmo:</strong> conversa fácil, nunca mais rápido que 6:45/km. É um limite, não um alvo, então vale correr entre 6:45 e 7:15/km se o corpo pedir.</li>
-<li style='margin-bottom: 8px; color: #cbd5e1;'><strong style="color: #ffffff;">Zona de FC:</strong> Z1–Z2, idealmente abaixo de ~140 bpm (cerca de 75% da FCmáx de 189 bpm). Se a FC subir acima disso, reduza o ritmo ou alterne com caminhada curta.</li>
-<li style='margin-bottom: 8px; color: #cbd5e1;'><strong style="color: #ffffff;">Estratégia:</strong> comece bem devagar nos primeiros 10 min, mantenha o ritmo constante e termine sem acelerar. Como a prontidão está baixa (49), interrompa ou encurte a sessão se a sensação for de peso nas pernas.</li>
-<li style='margin-bottom: 8px; color: #cbd5e1;'><strong style="color: #ffffff;">Pós-treino:</strong> hidratação, refeição com carboidrato e proteína e sono regular à noite, para recuperar a VFC. Como o estímulo anaeróbico está em falta, converse com seu plano sobre incluir tiros curtos em um dia de recuperação melhor, e não hoje.</li>
-</ul>
+<div class="wrap">
+  <header>
+    <h1>Entenda seus dados de treino, sono e recuperação</h1>
+    <p class="sub" id="period"></p>
+    <div class="legend-row">
+      <span><span class="badge obs">● Observado</span> número medido pelo relógio ou calculado dos seus dados</span>
+      <span><span class="badge int">◆ Interpretação</span> leitura do dado com base em referência citada</span>
+      <span><span class="badge lim">▲ Limitação</span> o que o dado não permite concluir</span>
     </div>
+  </header>
 
-    <div style="margin-bottom: 1.5rem;">
-        <div style="margin-bottom: 12px;">
-            <h2 style="color: #f8fafc; font-size: 1.3rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;">Performance & Status de Treino</h2>
-        </div>
-        <table class="responsive-table" cellpadding="0" cellspacing="0" style="width: 100%; border: none; margin-bottom: 0;">
-            <tr>
-                <td valign="top" style="width: 32%; padding-right: 2%; border: none;">
-                    <div class="glass-panel" style="min-height: 200px; margin-bottom: 0;">
-                        <h3 style="font-size: 0.9rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1rem;">Carga / ACWR</h3>
-                        
-        <div class="gauge-container">
-            <div class="gauge-header">
-                <span class="gauge-value color-green">0.80</span>
-                <span class="gauge-zone zone-green">Sweet Spot (Ideal)</span>
-            </div>
-            <div class="gauge-bar-container">
-                <div class="gauge-marker" style="margin-left: 40.0%;"></div>
-            </div>
-            <table cellpadding="0" cellspacing="0" style="width: 100%; font-size: 11px; color: #94a3b8; margin-top: 4px; border: none;">
-                <tr>
-                    <td style="width: 40%; text-align: left; border: none; padding: 0;">0.0</td>
-                    <td style="width: 25%; text-align: left; border: none; padding: 0; font-weight: 500;">0.8</td>
-                    <td style="width: 10%; text-align: left; border: none; padding: 0; font-weight: 500;">1.3</td>
-                    <td style="width: 15%; text-align: left; border: none; padding: 0; font-weight: 500;">1.5</td>
-                    <td style="width: 10%; text-align: right; border: none; padding: 0;">2.0+</td>
-                </tr>
-            </table>
-        </div>
-        
-                        <div style="font-size: 0.85rem; color: #94a3b8; line-height: 1.4;">
-                            Aguda: 12.4 | Crônica: 15.7<br>
-                            Semanal: 99.4
-                        </div>
-                    </div>
-                </td>
-                
-                <td valign="top" style="width: 32%; padding-right: 2%; border: none;">
-                    <div class="glass-panel" style="min-height: 200px; margin-bottom: 0;">
-                        <h3 style="font-size: 0.9rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1rem;">VO2 Máx (Corrida)</h3>
-                        
-        <div class="gauge-container">
-            <div class="gauge-header">
-                <span class="gauge-value color-blue">46.0</span>
-                <span class="gauge-zone zone-blue">Bom</span>
-            </div>
-            <div class="gauge-bar-container" style="background: linear-gradient(to right, 
-                #ef4444 0%, #ef4444 20%, 
-                #f59e0b 20%, #f59e0b 40%, 
-                #3b82f6 40%, #3b82f6 60%, 
-                #10b981 60%, #10b981 80%, 
-                #8b5cf6 80%, #8b5cf6 100%
-            );">
-                <div class="gauge-marker" style="margin-left: 49.30232558139535%;"></div>
-            </div>
-            <table cellpadding="0" cellspacing="0" style="width: 100%; font-size: 11px; color: #94a3b8; margin-top: 4px; border: none;">
-                <tr>
-                    <td style="width: 20%; text-align: left; border: none; padding: 0;">34.5</td>
-                    <td style="width: 20%; text-align: left; border: none; padding: 0; font-weight: 500;">40.5</td>
-                    <td style="width: 20%; text-align: left; border: none; padding: 0; font-weight: 500;">44.0</td>
-                    <td style="width: 20%; text-align: left; border: none; padding: 0; font-weight: 500;">48.3</td>
-                    <td style="width: 10%; text-align: left; border: none; padding: 0; font-weight: 500;">54.0</td>
-                    <td style="width: 10%; text-align: right; border: none; padding: 0;">60.0+</td>
-                </tr>
-            </table>
-        </div>
-        
-                        <div style="font-size: 0.85rem; color: #94a3b8; line-height: 1.4;">
-                            Idade Fitness: 34.3 anos<br>
-                            Oficial Garmin Connect
-                        </div>
-                    </div>
-                </td>
-                
-                <td valign="top" style="width: 32%; border: none;">
-                    <div class="glass-panel" style="min-height: 200px; margin-bottom: 0;">
-                        <h3 style="font-size: 0.9rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1rem;">VO2 Máx (Ciclismo)</h3>
-                        
-        <div class="gauge-container">
-            <div class="gauge-header">
-                <span class="gauge-value">n/a</span>
-                <span class="gauge-zone zone-gray">Sem dados</span>
-            </div>
-            <div class="gauge-bar-container" style="background: #334155;"></div>
-        </div>
-        
-                        <div style="font-size: 0.85rem; color: #94a3b8; line-height: 1.4;">
-                            FTP Configurado: 178W<br>
-                            Oficial Garmin Connect
-                        </div>
-                    </div>
-                </td>
-            </tr>
-        </table>
-    </div>
+  <div id="banner"></div>
 
-    <div style="margin-bottom: 1.5rem;">
-        <div style="margin-bottom: 12px;">
-            <h2 style="color: #f8fafc; font-size: 1.3rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;">Recuperação & Biomarcadores</h2>
-        </div>
-        
-        <!-- Linha 1 de Recuperação: Sono, FC Repouso, Body Battery -->
-        <table class="responsive-table" cellpadding="0" cellspacing="0" style="width: 100%; border: none; margin-bottom: 12px;">
-            <tr>
-                <td valign="top" style="width: 32%; padding-right: 2%; border: none;">
-                    <div class="glass-panel" style="margin-bottom: 0; padding: 1.25rem;">
-                        <h3 style="font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">Sono</h3>
-                        <div class="metric-value color-green" style="font-size: 1.8rem; margin-bottom: 0.25rem;">07:45:00 <span style='font-size: 1.05rem; font-weight: 600; color: #94a3b8;'>(80/100)</span></div>
-                        <div style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.4;">
-                            Profundo: 01:07:00 | REM: 55:00
-                        </div>
-                    </div>
-                </td>
-                
-                <td valign="top" style="width: 32%; padding-right: 2%; border: none;">
-                    <div class="glass-panel" style="margin-bottom: 0; padding: 1.25rem;">
-                        <h3 style="font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">FC Repouso</h3>
-                        <div class="metric-value color-yellow" style="font-size: 1.8rem; margin-bottom: 0.25rem;">54 <span style='font-size: 1.05rem; font-weight: 500; color: #94a3b8;'>bpm</span></div>
-                        <div style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.4;">
-                            Média 7d: 51 bpm <span style='color: #ef4444; font-weight: 600;'>(+3 bpm)</span>
-                        </div>
-                    </div>
-                </td>
-                
-                <td valign="top" style="width: 32%; border: none;">
-                    <div class="glass-panel" style="margin-bottom: 0; padding: 1.25rem;">
-                        <h3 style="font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">Body Battery</h3>
-                        <div class="metric-value color-green" style="font-size: 1.8rem; margin-bottom: 0.25rem;">65 <span style='font-size: 1.05rem; font-weight: 500; color: #94a3b8;'>/ 100</span></div>
-                        <div style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.4;">
-                            +61 no sono | -4 gasto
-                        </div>
-                    </div>
-                </td>
-            </tr>
-        </table>
+  <section class="card" aria-labelledby="h-resumo">
+    <h2 id="h-resumo">Resumo do período</h2>
+    <p id="resumo"></p>
+    <p class="small">Cartões abaixo: média dos últimos 7 dias, comparada com a média dos dias anteriores do período (dado observado).</p>
+  </section>
+  <div class="tiles" id="tiles"></div>
 
-        <!-- Linha 2 de Recuperação: VFC, Respiração, SpO2 -->
-        <table class="responsive-table" cellpadding="0" cellspacing="0" style="width: 100%; border: none; margin-bottom: 0;">
-            <tr>
-                <td valign="top" style="width: 32%; padding-right: 2%; border: none;">
-                    <div class="glass-panel" style="margin-bottom: 0; padding: 1.25rem;">
-                        <h3 style="font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">VFC (HRV Noturna)</h3>
-                        <div class="metric-value color-green" style="font-size: 1.8rem; margin-bottom: 0.25rem;">50 <span style='font-size: 1.05rem; font-weight: 500; color: #94a3b8;'>ms</span></div>
-                        <div style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.4;">
-                            Pico 5-min: 73 ms | Status: UNBALANCED
-                        </div>
-                    </div>
-                </td>
-                
-                <td valign="top" style="width: 32%; padding-right: 2%; border: none;">
-                    <div class="glass-panel" style="margin-bottom: 0; padding: 1.25rem;">
-                        <h3 style="font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">Respiração</h3>
-                        <div class="metric-value color-blue" style="font-size: 1.8rem; margin-bottom: 0.25rem;">15.0 <span style='font-size: 1.05rem; font-weight: 500; color: #94a3b8;'>rpm</span></div>
-                        <div style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.4;">
-                            Sono: 15.0 rpm | Repouso
-                        </div>
-                    </div>
-                </td>
-                
-                <td valign="top" style="width: 32%; border: none;">
-                    <div class="glass-panel" style="margin-bottom: 0; padding: 1.25rem;">
-                        <h3 style="font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">SpO2 (Oximetria)</h3>
-                        <div class="metric-value color-green" style="font-size: 1.8rem; margin-bottom: 0.25rem;">95.0<span style='font-size: 1.05rem; font-weight: 500; color: #94a3b8;'>%</span></div>
-                        <div style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.4;">
-                            Mínima: 88% | Saturação Normal
-                        </div>
-                    </div>
-                </td>
-            </tr>
-        </table>
-    </div>
+  <div class="filters" role="group" aria-label="Período dos gráficos">
+    <span class="note">Período dos gráficos:</span>
+    <button type="button" data-days="7">7 dias</button>
+    <button type="button" data-days="14">14 dias</button>
+    <button type="button" data-days="28" aria-pressed="true">28 dias</button>
+    <nav class="toc" aria-label="Seções">
+      <a href="#sec-carga">Carga</a><a href="#sec-sono">Sono</a><a href="#sec-vfc">VFC</a>
+      <a href="#sec-fc_repouso">FC repouso</a><a href="#sec-prontidao">Prontidão</a>
+      <a href="#sec-volume_intensidade">Volume</a><a href="#sec-relacoes">Relações</a>
+      <a href="#sec-padroes">Padrões</a><a href="#sec-refs">Referências</a>
+    </nav>
+  </div>
 
-    
-        <div class="glass-panel" style="background: #1e293b; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 24px; margin-bottom: 24px;">
-            <div style="margin-bottom: 16px;">
-                <h2 style="color: #f8fafc; font-size: 1.5rem; font-weight: 600;">Previsões de Prova</h2>
-            </div>
-            <table class="responsive-table" cellpadding="0" cellspacing="0" style="width: 100%; border: none;">
-                <tr>
-                    <td valign="top" style="width: 23%; padding-right: 2%; border: none;">
-                        <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 16px;">
-                            <h3 style="font-size: 0.9rem; color: #94a3b8; margin-bottom: 8px; text-transform: uppercase;">5K</h3>
-                            <div style="color: #f8fafc; font-size: 1.8rem; font-weight: 700; margin-bottom: 8px;">25:58</div>
-                            <div class="pace-badge" style="display: inline-block; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; color: #cbd5e1;">🏃 Pace: 05:11/km</div>
-                        </div>
-                    </td>
-                    <td valign="top" style="width: 23%; padding-right: 2%; border: none;">
-                        <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 16px;">
-                            <h3 style="font-size: 0.9rem; color: #94a3b8; margin-bottom: 8px; text-transform: uppercase;">10K</h3>
-                            <div style="color: #f8fafc; font-size: 1.8rem; font-weight: 700; margin-bottom: 8px;">55:58</div>
-                            <div class="pace-badge" style="display: inline-block; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; color: #cbd5e1;">🏃 Pace: 05:35/km</div>
-                        </div>
-                    </td>
-                    <td valign="top" style="width: 23%; padding-right: 2%; border: none;">
-                        <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 16px;">
-                            <h3 style="font-size: 0.9rem; color: #94a3b8; margin-bottom: 8px; text-transform: uppercase;">Meia Maratona</h3>
-                            <div style="color: #f8fafc; font-size: 1.8rem; font-weight: 700; margin-bottom: 8px;">02:08:36</div>
-                            <div class="pace-badge" style="display: inline-block; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; color: #cbd5e1;">🏃 Pace: 06:05/km</div>
-                        </div>
-                    </td>
-                    <td valign="top" style="width: 23%; border: none;">
-                        <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 16px;">
-                            <h3 style="font-size: 0.9rem; color: #94a3b8; margin-bottom: 8px; text-transform: uppercase;">Maratona</h3>
-                            <div style="color: #f8fafc; font-size: 1.8rem; font-weight: 700; margin-bottom: 8px;">04:45:19</div>
-                            <div class="pace-badge" style="display: inline-block; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; color: #cbd5e1;">🏃 Pace: 06:45/km</div>
-                        </div>
-                    </td>
-                </tr>
-            </table>
-        </div>
-        
+  <main id="sections"></main>
 
-    <div class="glass-panel">
-        <div class="activities-header">
-            <h2 style="color: #f8fafc;">Histórico de Atividades</h2>
-        </div>
-        
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th style="padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; font-weight: 600;">Data</th>
-                        <th style="padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; font-weight: 600;">Esporte</th>
-                        <th style="padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; font-weight: 600;">Nome</th>
-                        <th style="padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; font-weight: 600;">Duração (min)</th>
-                        <th style="padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; font-weight: 600;">FC Média</th>
-                        <th style="padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; font-weight: 600;">TRIMP</th>
-                        <th style="padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; font-weight: 600;">VO2 Estimado</th>
-                        <th style="padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; font-weight: 600;">Origem</th>
-                    </tr>
-                </thead>
-                <tbody id="activities-body">
-                    
-        <tr class="activity-row" data-days-ago="2">
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1;">26/11/2026</td>
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1;">Corrida</td>
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1;">Barra dos Coqueiros - S1 Qui Treino de ritmo - 400 m v</td>
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1;">37.0</td>
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1;">158.0</td>
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1;">49.9</td>
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1;">45.0</td>
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1);"><span class="source-badge" style="background: rgba(0, 124, 195, 0.15); color: #007cc3; border: 1px solid rgba(0, 124, 195, 0.3);">garmin</span></td>
-        </tr>
-        
+  <section class="card" id="sec-relacoes" aria-labelledby="h-rel">
+    <h2 id="h-rel">Relação entre treino, sono e recuperação</h2>
+    <p class="sub">Cada ponto é um dia. <strong>r</strong> é a correlação de Pearson (−1 a 1) calculada nos seus dados do período completo; <strong>n</strong> é o número de pares. Correlação não indica causa.</p>
+    <div class="charts" id="rel-charts"></div>
+    <div class="items" id="rel-items"></div>
+  </section>
 
-        <tr class="activity-row" data-days-ago="5">
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1;">23/11/2026</td>
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1;">Corrida</td>
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1;">Barra dos Coqueiros - S1 Seg Treino longo - 9 km longo</td>
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1;">36.0</td>
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1;">159.0</td>
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1;">49.5</td>
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1;">45.0</td>
-            <td style="padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1);"><span class="source-badge" style="background: rgba(0, 124, 195, 0.15); color: #007cc3; border: 1px solid rgba(0, 124, 195, 0.3);">garmin</span></td>
-        </tr>
-        
-                </tbody>
-            </table>
-        </div>
-    </div>
+  <section class="card" id="sec-padroes" aria-labelledby="h-pad">
+    <h2 id="h-pad">Padrões, mudanças e tendências</h2>
+    <div class="items" id="pad-items"></div>
+  </section>
+
+  <section class="card" id="sec-refs" aria-labelledby="h-refs">
+    <h2 id="h-refs">Referências citadas</h2>
+    <p class="sub">A IA só pode citar fontes desta lista fixa (artigos científicos e documentação oficial da Garmin). Citações fora dela são descartadas automaticamente.</p>
+    <ol class="refs" id="refs"></ol>
+    <p class="small" id="validation"></p>
+  </section>
+  <p class="small" id="footer"></p>
 </div>
 
+<script type="application/json" id="data">{"ctx": {"periodo": {"inicio": "2026-11-01", "fim": "2026-11-28", "dias": 28}, "rows": [{"date": "2026-11-01", "sleep_h": 7.6, "deep_h": 1.33, "light_h": 5.28, "rem_h": 0.98, "awake_h": 0.27, "sleep_score": 80, "sleep_need_h": 8.17, "hrv": 51, "hrv_weekly": 53, "hrv_low": 49, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 48, "readiness": 28, "readiness_level": "LOW", "bb_high": 83, "bb_low": 25, "stress": 17, "trimp": 0.0, "acute": 34.9, "chronic": 26.0, "acwr": 1.34}, {"date": "2026-11-02", "sleep_h": 7.88, "deep_h": 1.3, "light_h": 5.42, "rem_h": 1.17, "awake_h": 0.33, "sleep_score": 86, "sleep_need_h": 7.83, "hrv": 55, "hrv_weekly": 53, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 50, "readiness": 68, "readiness_level": "MODERATE", "bb_high": 99, "bb_low": 46, "stress": 20, "trimp": 0.0, "acute": 26.2, "chronic": 24.2, "acwr": 1.08}, {"date": "2026-11-03", "sleep_h": 9.37, "deep_h": 1.33, "light_h": 5.73, "rem_h": 2.3, "awake_h": 1.03, "sleep_score": 70, "sleep_need_h": 7.83, "hrv": 60, "hrv_weekly": 54, "hrv_low": 49, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 47, "readiness": 77, "readiness_level": "HIGH", "bb_high": 100, "bb_low": 44, "stress": 21, "trimp": 0.0, "acute": 19.6, "chronic": 22.5, "acwr": 0.87}, {"date": "2026-11-04", "sleep_h": 7.37, "deep_h": 1.87, "light_h": 3.98, "rem_h": 1.52, "awake_h": 0.23, "sleep_score": 90, "sleep_need_h": 7.83, "hrv": 62, "hrv_weekly": 56, "hrv_low": 49, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 46, "readiness": 88, "readiness_level": "HIGH", "bb_high": 100, "bb_low": 25, "stress": 24, "trimp": 32.9, "acute": 23.0, "chronic": 23.3, "acwr": 0.99}, {"date": "2026-11-05", "sleep_h": 8.47, "deep_h": 1.43, "light_h": 5.27, "rem_h": 1.78, "awake_h": 0.37, "sleep_score": 85, "sleep_need_h": 7.5, "hrv": 51, "hrv_weekly": 57, "hrv_low": 49, "hrv_up": 59, "hrv_status": "BALANCED", "rhr": 49, "readiness": 79, "readiness_level": "HIGH", "bb_high": 91, "bb_low": 33, "stress": 23, "trimp": 0.0, "acute": 17.2, "chronic": 21.7, "acwr": 0.79}, {"date": "2026-11-06", "sleep_h": 6.98, "deep_h": 1.02, "light_h": 5.27, "rem_h": 0.7, "awake_h": 0.08, "sleep_score": 79, "sleep_need_h": 7.5, "hrv": 54, "hrv_weekly": 56, "hrv_low": 49, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 49, "readiness": 83, "readiness_level": "HIGH", "bb_high": 91, "bb_low": 29, "stress": 23, "trimp": 0.0, "acute": 12.9, "chronic": 20.2, "acwr": 0.64}, {"date": "2026-11-07", "sleep_h": 7.72, "deep_h": 1.85, "light_h": 4.35, "rem_h": 1.52, "awake_h": 0.27, "sleep_score": 86, "sleep_need_h": 7.83, "hrv": 52, "hrv_weekly": 55, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 49, "readiness": 97, "readiness_level": "PRIME", "bb_high": 90, "bb_low": 36, "stress": 22, "trimp": 0.0, "acute": 9.7, "chronic": 18.8, "acwr": 0.52}, {"date": "2026-11-08", "sleep_h": 6.02, "deep_h": 1.1, "light_h": 4.32, "rem_h": 0.6, "awake_h": 0.18, "sleep_score": 70, "sleep_need_h": 7.83, "hrv": 49, "hrv_weekly": 55, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 50, "readiness": 89, "readiness_level": "HIGH", "bb_high": 74, "bb_low": 17, "stress": 32, "trimp": 55.2, "acute": 21.1, "chronic": 21.3, "acwr": 0.99}, {"date": "2026-11-09", "sleep_h": 7.28, "deep_h": 1.43, "light_h": 4.13, "rem_h": 1.72, "awake_h": 0.07, "sleep_score": 91, "sleep_need_h": 8.33, "hrv": 53, "hrv_weekly": 54, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 48, "readiness": 72, "readiness_level": "MODERATE", "bb_high": 91, "bb_low": 31, "stress": 22, "trimp": 0.0, "acute": 15.8, "chronic": 19.8, "acwr": 0.8}, {"date": "2026-11-10", "sleep_h": 6.3, "deep_h": 1.4, "light_h": 4.08, "rem_h": 0.82, "awake_h": 0.18, "sleep_score": 75, "sleep_need_h": 7.83, "hrv": 52, "hrv_weekly": 53, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 49, "readiness": 77, "readiness_level": "HIGH", "bb_high": 85, "bb_low": 16, "stress": 28, "trimp": 42.6, "acute": 22.5, "chronic": 21.4, "acwr": 1.05}, {"date": "2026-11-11", "sleep_h": 5.38, "deep_h": 1.52, "light_h": 2.98, "rem_h": 0.88, "awake_h": 0.12, "sleep_score": 70, "sleep_need_h": 8.33, "hrv": 54, "hrv_weekly": 52, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 51, "readiness": 61, "readiness_level": "MODERATE", "bb_high": 71, "bb_low": 15, "stress": 27, "trimp": 0.0, "acute": 16.9, "chronic": 19.9, "acwr": 0.85}, {"date": "2026-11-12", "sleep_h": 7.07, "deep_h": 1.48, "light_h": 4.67, "rem_h": 0.92, "awake_h": 0.3, "sleep_score": 82, "sleep_need_h": 8.67, "hrv": 51, "hrv_weekly": 52, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 49, "readiness": 75, "readiness_level": "HIGH", "bb_high": 83, "bb_low": 14, "stress": 24, "trimp": 0.0, "acute": 12.7, "chronic": 18.5, "acwr": 0.68}, {"date": "2026-11-13", "sleep_h": 6.05, "deep_h": 1.63, "light_h": 3.48, "rem_h": 0.93, "awake_h": 0.0, "sleep_score": 77, "sleep_need_h": 8.33, "hrv": 57, "hrv_weekly": 53, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 48, "readiness": 84, "readiness_level": "HIGH", "bb_high": 92, "bb_low": 31, "stress": 20, "trimp": 27.3, "acute": 16.3, "chronic": 19.1, "acwr": 0.85}, {"date": "2026-11-14", "sleep_h": 6.14, "deep_h": 0.9, "light_h": 3.87, "rem_h": 1.38, "awake_h": 0.17, "sleep_score": 76, "sleep_need_h": 8.33, "hrv": 54, "hrv_weekly": 53, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 49, "readiness": 69, "readiness_level": "MODERATE", "bb_high": 89, "bb_low": 25, "stress": 23, "trimp": 39.6, "acute": 22.1, "chronic": 20.6, "acwr": 1.08}, {"date": "2026-11-15", "sleep_h": 6.07, "deep_h": 1.0, "light_h": 4.4, "rem_h": 0.67, "awake_h": 0.03, "sleep_score": 72, "sleep_need_h": 8.5, "hrv": 51, "hrv_weekly": 53, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 51, "readiness": 70, "readiness_level": "MODERATE", "bb_high": 72, "bb_low": 25, "stress": 23, "trimp": 0.0, "acute": 16.6, "chronic": 19.1, "acwr": 0.87}, {"date": "2026-11-16", "sleep_h": 7.35, "deep_h": 1.42, "light_h": 4.78, "rem_h": 1.15, "awake_h": 0.28, "sleep_score": 82, "sleep_need_h": 8.5, "hrv": 52, "hrv_weekly": 53, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 50, "readiness": 84, "readiness_level": "HIGH", "bb_high": 85, "bb_low": 18, "stress": 28, "trimp": 44.1, "acute": 23.5, "chronic": 20.9, "acwr": 1.13}, {"date": "2026-11-17", "sleep_h": 6.3, "deep_h": 0.98, "light_h": 4.15, "rem_h": 1.17, "awake_h": 0.38, "sleep_score": 72, "sleep_need_h": 7.83, "hrv": 49, "hrv_weekly": 52, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 52, "readiness": 63, "readiness_level": "MODERATE", "bb_high": 66, "bb_low": 23, "stress": 24, "trimp": 39.6, "acute": 27.5, "chronic": 22.2, "acwr": 1.24}, {"date": "2026-11-18", "sleep_h": 6.38, "deep_h": 1.43, "light_h": 4.17, "rem_h": 0.78, "awake_h": 0.25, "sleep_score": 73, "sleep_need_h": 8.5, "hrv": 48, "hrv_weekly": 52, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 48, "readiness": 66, "readiness_level": "MODERATE", "bb_high": 69, "bb_low": 21, "stress": 29, "trimp": 0.0, "acute": 20.6, "chronic": 20.6, "acwr": 1.0}, {"date": "2026-11-19", "sleep_h": 9.37, "deep_h": 1.82, "light_h": 5.77, "rem_h": 1.78, "awake_h": 0.07, "sleep_score": 95, "sleep_need_h": 8.5, "hrv": 61, "hrv_weekly": 53, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 45, "readiness": 92, "readiness_level": "HIGH", "bb_high": 100, "bb_low": 36, "stress": 22, "trimp": 0.0, "acute": 15.5, "chronic": 19.2, "acwr": 0.81}, {"date": "2026-11-20", "sleep_h": 5.2, "deep_h": 1.33, "light_h": 3.7, "rem_h": 0.17, "awake_h": 0.4, "sleep_score": 57, "sleep_need_h": 7.5, "hrv": 61, "hrv_weekly": 53, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 46, "readiness": 68, "readiness_level": "MODERATE", "bb_high": 91, "bb_low": 28, "stress": 25, "trimp": 0.0, "acute": 11.6, "chronic": 17.9, "acwr": 0.65}, {"date": "2026-11-21", "sleep_h": 6.55, "deep_h": 1.18, "light_h": 4.22, "rem_h": 1.15, "awake_h": 0.63, "sleep_score": 78, "sleep_need_h": 8.5, "hrv": 52, "hrv_weekly": 53, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 49, "readiness": 76, "readiness_level": "HIGH", "bb_high": 79, "bb_low": 12, "stress": 31, "trimp": 40.0, "acute": 18.7, "chronic": 19.4, "acwr": 0.96}, {"date": "2026-11-22", "sleep_h": 7.05, "deep_h": 0.73, "light_h": 5.52, "rem_h": 0.8, "awake_h": 0.3, "sleep_score": 72, "sleep_need_h": 8.5, "hrv": 45, "hrv_weekly": 52, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 53, "readiness": 58, "readiness_level": "MODERATE", "bb_high": 56, "bb_low": 14, "stress": 26, "trimp": 0.0, "acute": 14.0, "chronic": 18.1, "acwr": 0.78}, {"date": "2026-11-23", "sleep_h": 6.75, "deep_h": 1.0, "light_h": 4.55, "rem_h": 1.2, "awake_h": 0.3, "sleep_score": 77, "sleep_need_h": 8.33, "hrv": 50, "hrv_weekly": 52, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 50, "readiness": 76, "readiness_level": "HIGH", "bb_high": 87, "bb_low": 20, "stress": 25, "trimp": 49.5, "acute": 22.9, "chronic": 20.2, "acwr": 1.13}, {"date": "2026-11-24", "sleep_h": 7.62, "deep_h": 1.13, "light_h": 5.5, "rem_h": 0.98, "awake_h": 0.18, "sleep_score": 81, "sleep_need_h": 8.17, "hrv": 53, "hrv_weekly": 53, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 51, "readiness": 64, "readiness_level": "MODERATE", "bb_high": 77, "bb_low": 26, "stress": 24, "trimp": 0.0, "acute": 17.2, "chronic": 18.8, "acwr": 0.91}, {"date": "2026-11-25", "sleep_h": 6.32, "deep_h": 1.63, "light_h": 3.83, "rem_h": 0.85, "awake_h": 0.55, "sleep_score": 76, "sleep_need_h": 7.83, "hrv": 56, "hrv_weekly": 54, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 48, "readiness": 80, "readiness_level": "HIGH", "bb_high": 94, "bb_low": 20, "stress": 31, "trimp": 0.0, "acute": 12.9, "chronic": 17.5, "acwr": 0.73}, {"date": "2026-11-26", "sleep_h": 7.53, "deep_h": 0.83, "light_h": 5.4, "rem_h": 1.3, "awake_h": 1.72, "sleep_score": 64, "sleep_need_h": 8.17, "hrv": 46, "hrv_weekly": 52, "hrv_low": 50, "hrv_up": 60, "hrv_status": "BALANCED", "rhr": 53, "readiness": 65, "readiness_level": "MODERATE", "bb_high": 63, "bb_low": 12, "stress": 31, "trimp": 49.9, "acute": 22.1, "chronic": 19.8, "acwr": 1.12}, {"date": "2026-11-27", "sleep_h": 5.54, "deep_h": 1.33, "light_h": 3.28, "rem_h": 0.93, "awake_h": 0.18, "sleep_score": 71, "sleep_need_h": 8.33, "hrv": 49, "hrv_weekly": 50, "hrv_low": 51, "hrv_up": 60, "hrv_status": "UNBALANCED", "rhr": 51, "readiness": 46, "readiness_level": "LOW", "bb_high": 63, "bb_low": 8, "stress": 33, "trimp": 0.0, "acute": 16.6, "chronic": 18.4, "acwr": 0.9}, {"date": "2026-11-28", "sleep_h": 7.75, "deep_h": 1.12, "light_h": 5.72, "rem_h": 0.92, "awake_h": 0.08, "sleep_score": 80, "sleep_need_h": 8.67, "hrv": 50, "hrv_weekly": 50, "hrv_low": 51, "hrv_up": 60, "hrv_status": "UNBALANCED", "rhr": 54, "readiness": 49, "readiness_level": "LOW", "bb_high": 66, "bb_low": 5, "stress": 24, "trimp": 0.0, "acute": 12.5, "chronic": 17.1, "acwr": 0.73}], "stats": {"sono_horas": {"n_dias_com_dado": 28, "ultimo": 7.75, "media_ultimos_7d": 6.94, "media_dias_anteriores": 6.99, "diferenca_7d_vs_anteriores": -0.05, "media_periodo": 6.98, "desvio_padrao_periodo": 1.06, "minimo": 5.2, "maximo": 9.37}, "sono_pontuacao": {"n_dias_com_dado": 28, "ultimo": 80, "media_ultimos_7d": 74.43, "media_dias_anteriores": 78.38, "diferenca_7d_vs_anteriores": -3.95, "media_periodo": 77.39, "desvio_padrao_periodo": 8.27, "minimo": 57, "maximo": 95}, "sono_profundo_horas": {"n_dias_com_dado": 28, "ultimo": 1.12, "media_ultimos_7d": 1.11, "media_dias_anteriores": 1.37, "diferenca_7d_vs_anteriores": -0.26, "media_periodo": 1.3, "desvio_padrao_periodo": 0.3, "minimo": 0.73, "maximo": 1.87}, "sono_rem_horas": {"n_dias_com_dado": 28, "ultimo": 0.92, "media_ultimos_7d": 1.0, "media_dias_anteriores": 1.15, "diferenca_7d_vs_anteriores": -0.15, "media_periodo": 1.11, "desvio_padrao_periodo": 0.44, "minimo": 0.17, "maximo": 2.3}, "vfc_noite_ms": {"n_dias_com_dado": 28, "ultimo": 50, "media_ultimos_7d": 49.86, "media_dias_anteriores": 53.76, "diferenca_7d_vs_anteriores": -3.9, "media_periodo": 52.79, "desvio_padrao_periodo": 4.36, "minimo": 45, "maximo": 62}, "fc_repouso_bpm": {"n_dias_com_dado": 28, "ultimo": 54, "media_ultimos_7d": 51.43, "media_dias_anteriores": 48.71, "diferenca_7d_vs_anteriores": 2.72, "media_periodo": 49.39, "desvio_padrao_periodo": 2.15, "minimo": 45, "maximo": 54}, "prontidao": {"n_dias_com_dado": 28, "ultimo": 49, "media_ultimos_7d": 62.57, "media_dias_anteriores": 74.57, "diferenca_7d_vs_anteriores": -12.0, "media_periodo": 71.57, "desvio_padrao_periodo": 14.8, "minimo": 28, "maximo": 97}, "body_battery_max": {"n_dias_com_dado": 28, "ultimo": 66, "media_ultimos_7d": 72.29, "media_dias_anteriores": 85.76, "diferenca_7d_vs_anteriores": -13.47, "media_periodo": 82.39, "desvio_padrao_periodo": 12.74, "minimo": 56, "maximo": 100}, "estresse_medio": {"n_dias_com_dado": 28, "ultimo": 24, "media_ultimos_7d": 27.71, "media_dias_anteriores": 24.19, "diferenca_7d_vs_anteriores": 3.52, "media_periodo": 25.07, "desvio_padrao_periodo": 4.03, "minimo": 17, "maximo": 33}, "trimp_diario": {"n_dias_com_dado": 28, "ultimo": 0.0, "media_ultimos_7d": 14.2, "media_dias_anteriores": 15.3, "diferenca_7d_vs_anteriores": -1.1, "media_periodo": 15.03, "desvio_padrao_periodo": 21.07, "minimo": 0.0, "maximo": 55.2}, "carga_aguda_ewma": {"n_dias_com_dado": 28, "ultimo": 12.5, "media_ultimos_7d": 16.89, "media_dias_anteriores": 19.28, "diferenca_7d_vs_anteriores": -2.39, "media_periodo": 18.68, "desvio_padrao_periodo": 5.58, "minimo": 9.7, "maximo": 34.9}, "carga_cronica_ewma": {"n_dias_com_dado": 28, "ultimo": 17.1, "media_ultimos_7d": 18.56, "media_dias_anteriores": 20.79, "diferenca_7d_vs_anteriores": -2.23, "media_periodo": 20.23, "desvio_padrao_periodo": 2.07, "minimo": 17.1, "maximo": 26.0}, "acwr": {"n_dias_com_dado": 28, "ultimo": 0.73, "media_ultimos_7d": 0.9, "media_dias_anteriores": 0.91, "diferenca_7d_vs_anteriores": -0.01, "media_periodo": 0.91, "desvio_padrao_periodo": 0.19, "minimo": 0.52, "maximo": 1.34}}, "relations": [{"id": "trimp_vfc_dia_seguinte", "descricao": "Carga do dia (TRIMP) × VFC da noite seguinte", "pearson_r": -0.37, "n_pares": 27}, {"id": "trimp_prontidao_dia_seguinte", "descricao": "Carga do dia (TRIMP) × prontidão da manhã seguinte", "pearson_r": -0.56, "n_pares": 27}, {"id": "sono_prontidao", "descricao": "Horas de sono × prontidão na mesma manhã", "pearson_r": 0.19, "n_pares": 28}, {"id": "vfc_prontidao", "descricao": "VFC da noite × prontidão na mesma manhã", "pearson_r": 0.41, "n_pares": 28}, {"id": "fcr_vfc", "descricao": "FC de repouso × VFC da noite", "pearson_r": -0.78, "n_pares": 28}, {"id": "carga_aguda_prontidao", "descricao": "Carga aguda (EWMA 7d) × prontidão", "pearson_r": -0.35, "n_pares": 28}], "weekly": [{"inicio": "2026-11-01", "fim": "2026-11-07", "sessoes": 4, "minutos": 53, "km": 4.2, "trimp": 32.9}, {"inicio": "2026-11-08", "fim": "2026-11-14", "sessoes": 7, "minutos": 187, "km": 54.0, "trimp": 164.7}, {"inicio": "2026-11-15", "fim": "2026-11-21", "sessoes": 5, "minutos": 144, "km": 48.8, "trimp": 123.7}, {"inicio": "2026-11-22", "fim": "2026-11-28", "sessoes": 2, "minutos": 72, "km": 11.1, "trimp": 99.4}], "activities": [{"date": "2026-11-02", "name": "Força", "sport": "strength_training", "duration_min": 8.4, "distance_km": 0.0, "avg_hr": 77.0, "max_hr": 117.0, "avg_watts": null, "trimp": 0.0, "method": "ignored", "aerobic_training_effect": 0.10000000149011612, "anaerobic_training_effect": 0.0, "source": "garmin", "pct_fcmax_media": 41, "trimp_por_min": 0.0}, {"date": "2026-11-03", "name": "Força", "sport": "strength_training", "duration_min": 9.3, "distance_km": 0.0, "avg_hr": 86.0, "max_hr": 132.0, "avg_watts": null, "trimp": 0.0, "method": "ignored", "aerobic_training_effect": 0.20000000298023224, "anaerobic_training_effect": 0.0, "source": "garmin", "pct_fcmax_media": 46, "trimp_por_min": 0.0}, {"date": "2026-11-04", "name": "Barra dos Coqueiros - S2 Qua Corrida leve - 4km leve (", "sport": "running", "duration_min": 29.2, "distance_km": 4.18, "avg_hr": 150.0, "max_hr": 163.0, "avg_watts": 286.0, "trimp": 32.9, "method": "hrss", "aerobic_training_effect": 2.9000000953674316, "anaerobic_training_effect": 0.0, "source": "garmin", "pct_fcmax_media": 79, "trimp_por_min": 1.13}, {"date": "2026-11-05", "name": "Força", "sport": "strength_training", "duration_min": 6.2, "distance_km": 0.0, "avg_hr": 94.0, "max_hr": 135.0, "avg_watts": null, "trimp": 0.0, "method": "ignored", "aerobic_training_effect": 0.30000001192092896, "anaerobic_training_effect": 0.0, "source": "garmin", "pct_fcmax_media": 50, "trimp_por_min": 0.0}, {"date": "2026-11-08", "name": "Aracaju - Corrida dos Servidores 2026", "sport": "running", "duration_min": 27.8, "distance_km": 4.91, "avg_hr": 175.0, "max_hr": 186.0, "avg_watts": 352.0, "trimp": 55.2, "method": "hrss", "aerobic_training_effect": 3.9000000953674316, "anaerobic_training_effect": 0.0, "source": "garmin", "pct_fcmax_media": 93, "trimp_por_min": 1.99}, {"date": "2026-11-10", "name": "Barra dos Coqueiros - S3 Ter Treino longo - 5,5km long", "sport": "running", "duration_min": 39.7, "distance_km": 5.51, "avg_hr": 148.0, "max_hr": 159.0, "avg_watts": 280.0, "trimp": 42.6, "method": "hrss", "aerobic_training_effect": 2.9000000953674316, "anaerobic_training_effect": 0.0, "source": "garmin", "pct_fcmax_media": 78, "trimp_por_min": 1.07}, {"date": "2026-11-10", "name": "Força", "sport": "strength_training", "duration_min": 7.0, "distance_km": 0.0, "avg_hr": 90.0, "max_hr": 123.0, "avg_watts": null, "trimp": 0.0, "method": "ignored", "aerobic_training_effect": 0.30000001192092896, "anaerobic_training_effect": 0.0, "source": "garmin", "pct_fcmax_media": 48, "trimp_por_min": 0.0}, {"date": "2026-11-11", "name": "Força", "sport": "strength_training", "duration_min": 9.5, "distance_km": 0.0, "avg_hr": 87.0, "max_hr": 132.0, "avg_watts": null, "trimp": 0.0, "method": "ignored", "aerobic_training_effect": 0.20000000298023224, "anaerobic_training_effect": 0.0, "source": "garmin", "pct_fcmax_media": 46, "trimp_por_min": 0.0}, {"date": "2026-11-12", "name": "Força", "sport": "strength_training", "duration_min": 9.8, "distance_km": 0.0, "avg_hr": 88.0, "max_hr": 123.0, "avg_watts": null, "trimp": 0.0, "method": "ignored", "aerobic_training_effect": 0.30000001192092896, "anaerobic_training_effect": 0.0, "source": "garmin", "pct_fcmax_media": 47, "trimp_por_min": 0.0}, {"date": "2026-11-13", "name": "Barra dos Coqueiros - S3 Sex Corrida leve - 4,5km leve", "sport": "running", "duration_min": 33.3, "distance_km": 4.51, "avg_hr": 137.0, "max_hr": 148.0, "avg_watts": 266.0, "trimp": 27.3, "method": "hrss", "aerobic_training_effect": 2.4000000953674316, "anaerobic_training_effect": 0.0, "source": "garmin", "pct_fcmax_media": 72, "trimp_por_min": 0.82}, {"date": "2026-11-14", "name": "Pedalada da tarde", "sport": "Ride", "duration_min": 60.0, "distance_km": 39.07, "avg_hr": 121.0, "max_hr": 147.0, "avg_watts": 112, "trimp": 39.6, "method": "power_tss", "aerobic_training_effect": null, "anaerobic_training_effect": null, "source": "strava", "pct_fcmax_media": 64, "trimp_por_min": 0.66}, {"date": "2026-11-16", "name": "Barra dos Coqueiros - S4 Seg Treino longo - 5,5km long", "sport": "running", "duration_min": 40.2, "distance_km": 5.51, "avg_hr": 149.0, "max_hr": 161.0, "avg_watts": 272.0, "trimp": 44.1, "method": "hrss", "aerobic_training_effect": 2.799999952316284, "anaerobic_training_effect": 0.0, "source": "garmin", "pct_fcmax_media": 79, "trimp_por_min": 1.1}, {"date": "2026-11-16", "name": "Força", "sport": "strength_training", "duration_min": 9.0, "distance_km": 0.0, "avg_hr": 95.0, "max_hr": 131.0, "avg_watts": null, "trimp": 0.0, "method": "ignored", "aerobic_training_effect": 0.4000000059604645, "anaerobic_training_effect": 0.0, "source": "garmin", "pct_fcmax_media": 50, "trimp_por_min": 0.0}, {"date": "2026-11-17", "name": "Pedalada ao entardecer", "sport": "Ride", "duration_min": 61.1, "distance_km": 38.87, "avg_hr": 116.1, "max_hr": 131.0, "avg_watts": 111, "trimp": 39.6, "method": "power_tss", "aerobic_training_effect": null, "anaerobic_training_effect": null, "source": "strava", "pct_fcmax_media": 61, "trimp_por_min": 0.65}, {"date": "2026-11-18", "name": "Força", "sport": "strength_training", "duration_min": 6.2, "distance_km": 0.0, "avg_hr": 71.0, "max_hr": 102.0, "avg_watts": null, "trimp": 0.0, "method": "ignored", "aerobic_training_effect": 0.0, "anaerobic_training_effect": 0.0, "source": "garmin", "pct_fcmax_media": 38, "trimp_por_min": 0.0}, {"date": "2026-11-21", "name": "Barra dos Coqueiros - S4 Sáb Intervalos - 1 km repeti", "sport": "running", "duration_min": 27.5, "distance_km": 4.38, "avg_hr": 161.0, "max_hr": 182.0, "avg_watts": 314.0, "trimp": 40.0, "method": "hrss", "aerobic_training_effect": 3.4000000953674316, "anaerobic_training_effect": 1.100000023841858, "source": "garmin", "pct_fcmax_media": 85, "trimp_por_min": 1.45}, {"date": "2026-11-23", "name": "Barra dos Coqueiros - S1 Seg Treino longo - 9 km longo", "sport": "running", "duration_min": 35.6, "distance_km": 5.51, "avg_hr": 159.0, "max_hr": 175.0, "avg_watts": 311.0, "trimp": 49.5, "method": "hrss", "aerobic_training_effect": 3.5999999046325684, "anaerobic_training_effect": 0.0, "source": "garmin", "pct_fcmax_media": 84, "trimp_por_min": 1.39}, {"date": "2026-11-26", "name": "Barra dos Coqueiros - S1 Qui Treino de ritmo - 400 m v", "sport": "running", "duration_min": 36.7, "distance_km": 5.54, "avg_hr": 158.0, "max_hr": 173.0, "avg_watts": 302.0, "trimp": 49.9, "method": "hrss", "aerobic_training_effect": 3.4000000953674316, "anaerobic_training_effect": 0.0, "source": "garmin", "pct_fcmax_media": 84, "trimp_por_min": 1.36}], "missing": []}, "today": {"garminAcuteLoad": 213, "garminChronicLoad": 237, "garminAcwr": 0.8, "garminAcwrStatus": "OPTIMAL", "trainingStatus": "PRODUCTIVE", "loadBalance": {"aerobicLow": 332.8786, "aerobicLowTargetMin": 199, "aerobicLowTargetMax": 527, "aerobicHigh": 450.16556, "aerobicHighTargetMin": 400, "aerobicHighTargetMax": 728, "anaerobic": 11.847839, "anaerobicTargetMin": 109, "anaerobicTargetMax": 327, "feedbackPhrase": "ANAEROBIC_SHORTAGE"}, "hrvStatus": "UNBALANCED", "readinessLevel": "LOW", "readinessFeedback": "LISTEN_TO_YOUR_BODY", "sleepScore": 80, "bodyBatteryNow": 65, "vo2max": 46.0}, "briefing": {"resumo": "Em 28 dias (01–28/11/2026), o sono médio foi de 6,98 h (mín. 5,2 h; máx. 9,37 h) e a pontuação média de sono foi 77,39. A VFC noturna média foi 52,79 ms, mas a média dos últimos 7 dias (49,86 ms) ficou abaixo da dos dias anteriores (53,76 ms), e o status da Garmin passou a UNBALANCED em 27 e 28/11. A FC de repouso subiu de 48,71 bpm (dias anteriores) para 51,43 bpm (últimos 7 dias), e a prontidão caiu de 74,57 para 62,57. O volume semanal de treino foi de 4, 7, 5 e 2 sessões, com TRIMP semanal de 32,9, 164,7, 123,7 e 99,4.", "indicadores": {"carga": {"o_que_e": "Carga de treinamento é uma forma de quantificar o esforço total do treino. O TRIMP é uma pontuação baseada na duração e na intensidade (frequência cardíaca) de cada sessão. A carga aguda resume o que você treinou na última semana, a carga crônica resume as últimas semanas, e o ACWR é a razão entre as duas.", "o_que_mede": "O TRIMP diário estima a carga interna (resposta do corpo ao treino). Neste painel, a carga aguda é uma média móvel exponencial (EWMA) de 7 dias e a carga crônica é uma EWMA de 28 dias; o ACWR é aguda dividida por crônica. A Garmin tem seu próprio cálculo de carga aguda, baseado em EPOC, e um status de treino.", "como_interpretar": "Carga aguda acima da crônica indica que a semana recente foi mais pesada do que o seu hábito; abaixo, mais leve. A literatura associa aumentos rápidos de carga (ACWR alto) a maior risco de lesão, e o cálculo por EWMA é uma das formas propostas de obter essa razão. Porém, o ACWR tem limitações conceituais e estatísticas importantes e não deve ser usado como previsão individual de lesão. O status de treino da Garmin (por exemplo, Productive) combina carga e tendência de VO2máx.", "relacoes": "A carga alimenta a prontidão da Garmin (carga aguda é um dos fatores) e tende a influenciar VFC, FC de repouso e sono no dia seguinte, embora a relação varie de pessoa para pessoa.", "refs": ["banister_1975", "williams_2017", "gabbett_2016", "impellizzeri_2020", "garmin_training_load", "garmin_training_load_faq", "garmin_training_status"], "observado": ["TRIMP diário: média de 15,03 no período (máx. 55,2; mín. 0,0; desvio-padrão 21,07).", "Média do TRIMP nos últimos 7 dias: 14,2, contra 15,3 nos dias anteriores.", "Carga aguda EWMA: último valor 12,5 (máx. 34,9; mín. 9,7). Carga crônica EWMA: último valor 17,1 (máx. 26,0).", "ACWR: último valor 0,73; média do período 0,91; mín. 0,52; máx. 1,34.", "Garmin (corrida): status de treino PRODUCTIVE, carga aguda 213, carga crônica 237, ACWR 0,8 (OPTIMAL).", "Os cálculos combinados do sistema indicam ACWR 0,8, EWMA aguda 12,4 e crônica 15,7."], "interpretacao": [{"texto": "Com ACWR de 0,73 no último dia, a carga recente está abaixo da carga habitual das últimas semanas; ao longo do período o ACWR ficou em geral perto de 1 (média 0,91), com um pico de 1,34 em 01/11.", "refs": ["williams_2017", "gabbett_2016"]}, {"texto": "O status PRODUCTIVE da Garmin indica, segundo a referência do fabricante, que a combinação de carga e tendência de condicionamento está sendo favorável.", "refs": ["garmin_training_status"]}], "limitacoes": ["O ACWR tem limitações conceituais e estatísticas e não deve ser usado isoladamente como preditor de lesão.", "O TRIMP de força foi ignorado (0,0) e o do ciclismo vem de potência (Strava), então a carga total pode estar subestimada ou não ser comparável entre modalidades; o painel indica que o ciclismo do Strava não entra no cálculo da Garmin (stravaCyclingIncluded: false).", "Os valores do sistema (EWMA) e da Garmin (carga aguda 213, crônica 237) usam escalas diferentes e não devem ser comparados diretamente.", "Os dados de 01/11 refletem o início da série, em que a EWMA ainda se estabiliza."]}, "sono": {"o_que_e": "O sono é o período de descanso noturno em que o corpo se recupera. O relógio estima a duração, os estágios (leve, profundo, REM e despertares) e resume tudo em uma pontuação de 0 a 100.", "o_que_mede": "O Forerunner usa sensor de movimento e frequência cardíaca para estimar quando você dormiu e em qual estágio estava. A pontuação de sono da Garmin considera duração, qualidade e recuperação.", "como_interpretar": "O consenso para adultos é dormir regularmente 7 horas ou mais por noite. Pontuações mais altas indicam noites melhores segundo o algoritmo da Garmin. Relógios detectam bem sono versus vigília, mas são menos precisos na classificação dos estágios, então os valores de sono profundo e REM devem ser vistos como estimativas e tendências, não como medidas exatas.", "relacoes": "Sono insuficiente está associado a pior recuperação e desempenho em atletas. Na Garmin, o sono entra no cálculo da prontidão e do Body Battery.", "refs": ["watson_2015", "garmin_sleep_score", "dezambotti_2019", "fullagar_2015", "ohayon_2017", "ohayon_2004"], "observado": ["Duração média do sono: 6,98 h (desvio-padrão 1,06; mín. 5,2 h; máx. 9,37 h); últimos 7 dias: 6,94 h contra 6,99 h nos dias anteriores.", "Pontuação de sono: média 77,39; últimos 7 dias 74,43 contra 78,38 nos dias anteriores (diferença de −3,95).", "Sono profundo: média 1,3 h; últimos 7 dias 1,11 h contra 1,37 h antes (−0,26 h).", "Sono REM: média 1,11 h; últimos 7 dias 1,0 h contra 1,15 h antes (−0,15 h).", "Última noite (28/11): 7,75 h, pontuação 80; REM 12% (faixa ideal da Garmin 21–31%) e profundo 14% (faixa ideal 16–33%), ambos classificados como FAIR."], "interpretacao": [{"texto": "A média do período (6,98 h) está ligeiramente abaixo de 7 h, o mínimo recomendado para adultos, e a necessidade de sono estimada pela Garmin ficou em torno de 7,5 a 8,7 h nos dias registrados.", "refs": ["watson_2015"]}, {"texto": "A queda de 3,95 pontos na pontuação nos últimos 7 dias, com menos sono profundo e REM, sugere noites um pouco piores na semana mais recente, mas a duração média foi praticamente igual.", "refs": ["garmin_sleep_score"]}], "limitacoes": ["A classificação de estágios por relógio tem precisão limitada; as diferenças de 0,15 a 0,26 h entre períodos são pequenas e podem estar dentro do erro do sensor.", "A pontuação da Garmin é um índice proprietário, não um diagnóstico de qualidade do sono.", "Em 26/11 houve 1,72 h acordado, o que reduziu a pontuação (64) apesar de 7,53 h na cama."]}, "vfc": {"o_que_e": "A variabilidade da frequência cardíaca (VFC/HRV) é a variação de tempo entre batimentos consecutivos. Ela reflete a modulação do sistema nervoso autônomo sobre o coração.", "o_que_mede": "O relógio mede a VFC durante a noite e informa o valor noturno (em ms), a média de 7 dias e compara essa média com a sua faixa de base pessoal, construída ao longo de cerca de 3 semanas. O status (Balanced, Unbalanced, Low, Poor) resulta dessa comparação.", "como_interpretar": "Os valores absolutos variam muito entre pessoas, então o importante é comparar com a própria base. Médias de 7 dias ajudam a reduzir o ruído da variação diária. Quando a média de 7 dias sai da faixa de base, a Garmin muda o status para Unbalanced ou pior.", "relacoes": "A VFC entra no cálculo da prontidão e do Body Battery. Costuma se mover em direção oposta à FC de repouso e pode ser afetada por carga de treino, sono e estresse.", "refs": ["taskforce_1996", "shaffer_2017", "plews_2013", "garmin_hrv_status", "garmin_fr265_hrv", "garmin_training_readiness", "garmin_body_battery"], "observado": ["VFC noturna: média 52,79 ms (mín. 45; máx. 62; desvio-padrão 4,36); último valor 50 ms.", "Média dos últimos 7 dias: 49,86 ms contra 53,76 ms nos dias anteriores (−3,9).", "Status Balanced até 26/11; UNBALANCED em 27 e 28/11, com média semanal de 50 ms e faixa de base de 51 a 60 ms (retrato de 28/11).", "O pico da VFC noturna nos 5 minutos de maior valor na última noite foi 73 ms."], "interpretacao": [{"texto": "A média semanal (50 ms) ficou abaixo do limite inferior da faixa de base (51 ms), e é isso que define o status Unbalanced no Forerunner 265.", "refs": ["garmin_fr265_hrv", "garmin_hrv_status"]}, {"texto": "Uma queda de poucos ms na média de 7 dias é um sinal que merece acompanhamento ao longo dos próximos dias, em vez de uma conclusão a partir de um único valor.", "refs": ["plews_2013"]}], "limitacoes": ["A faixa de base tem apenas cerca de 3 semanas de histórico e se ajusta ao longo do tempo.", "A diferença para a faixa é de apenas 1 ms na média semanal; essa margem é pequena frente à variação diária (desvio-padrão 4,36 ms).", "A VFC não indica por si só a causa da queda (treino, sono, estresse ou outros fatores)."]}, "fc_repouso": {"o_que_e": "A frequência cardíaca de repouso (FCR) é quantos batimentos por minuto o coração dá quando você está em repouso.", "o_que_mede": "O relógio estima a FCR a partir da frequência cardíaca medida em períodos de repouso, principalmente durante o sono.", "como_interpretar": "Valores mais baixos costumam acompanhar maior condicionamento aeróbico, e aumentos podem acompanhar fadiga, estresse ou doença. Porém, como marcador de overreaching, a FCR mostra alterações pequenas e inconsistentes, por isso deve ser lida junto com outros indicadores e no contexto.", "relacoes": "A FCR tende a se mover em sentido oposto ao da VFC e é um dos sinais que acompanham a recuperação ao lado de sono e carga.", "refs": ["buchheit_2014", "bosquet_2008"], "observado": ["FCR média do período: 49,39 bpm (mín. 45; máx. 54; desvio-padrão 2,15); último valor 54 bpm.", "Últimos 7 dias: 51,43 bpm contra 48,71 bpm nos dias anteriores (+2,72).", "Valor registrado pela Garmin em 28/11: 54 bpm, com média de 7 dias de 51 bpm.", "Correlação FC de repouso × VFC da noite: r = −0,78 (n = 28)."], "interpretacao": [{"texto": "A FCR mais alta nos últimos dias, junto com VFC mais baixa, é um padrão coerente com recuperação menos completa, mas a FCR isolada é um marcador pouco consistente.", "refs": ["bosquet_2008", "buchheit_2014"]}], "limitacoes": ["A variação de cerca de 3 bpm está próxima do desvio-padrão do período (2,15 bpm) e não prova fadiga.", "A correlação é de associação, não de causa."]}, "prontidao": {"o_que_e": "A prontidão (Training Readiness) é uma nota de 0 a 100 que indica o quanto o corpo parece pronto para treinar. O Body Battery é um indicador de energia disponível ao longo do dia (de 5 a 100).", "o_que_mede": "A Training Readiness combina sono, histórico de sono, tempo de recuperação, VFC, carga aguda e estresse. O Body Battery usa VFC, estresse, sono e atividade para estimar o quanto você carrega e gasta de energia.", "como_interpretar": "Notas mais altas sugerem melhor disposição para treinar; faixas mais baixas sugerem priorizar descanso ou treino leve, segundo a Garmin. São índices proprietários que resumem outros indicadores, devem ser lidos como orientação geral, não como medida fisiológica direta.", "relacoes": "A prontidão resume sono, VFC, carga e estresse, então se movimenta junto com esses indicadores. O Body Battery também depende do sono e da VFC.", "refs": ["garmin_training_readiness", "garmin_body_battery"], "observado": ["Prontidão: média 71,57 (mín. 28; máx. 97); último valor 49 (nível LOW).", "Últimos 7 dias: 62,57 contra 74,57 nos dias anteriores (−12,0).", "Body Battery máximo: média 82,39; últimos 7 dias 72,29 contra 85,76 antes (−13,47); último valor 66.", "Estresse médio: últimos 7 dias 27,71 contra 24,19 antes (+3,52).", "Retrato de 28/11: prontidão 49 (LOW), feedback LISTEN_TO_YOUR_BODY, com motivo LOW_HRV_UNBALANCED, e tempo de recuperação de 1 h.", "Correlações: horas de sono × prontidão r = 0,19 (n = 28); VFC × prontidão r = 0,41 (n = 28); carga aguda × prontidão r = −0,35 (n = 28)."], "interpretacao": [{"texto": "A queda da prontidão e do Body Battery máximo, junto com mais estresse nos últimos 7 dias, acompanha a VFC mais baixa; a própria Garmin aponta a VFC Unbalanced como motivo da prontidão baixa em 28/11.", "refs": ["garmin_training_readiness", "garmin_body_battery"]}], "limitacoes": ["Os cálculos internos da Garmin não são públicos e os componentes individuais não vieram nos dados (components: null).", "A correlação sono × prontidão (r = 0,19) é fraca; as demais são moderadas e baseadas em apenas 28 dias, portanto incertas.", "Correlação não indica causa."]}, "volume_intensidade": {"o_que_e": "Volume é quanto você treina (sessões, minutos, quilômetros); intensidade é o quão forte você treina. Juntos, descrevem a dose de treino.", "o_que_mede": "O sistema soma sessões, minutos, km e TRIMP por semana. A intensidade aparece como %FCmáx média da sessão (FCmáx 189 bpm), TRIMP por minuto e efeito de treino aeróbico/anaeróbico da Garmin. O foco de carga (loadBalance) mostra como a carga se distribui entre aeróbico baixo, aeróbico alto e anaeróbico.", "como_interpretar": "Em treino de resistência, a literatura descreve que a maior parte do volume costuma ficar em baixa intensidade, com uma parcela menor em intensidade alta. O foco de carga da Garmin compara cada categoria com uma faixa-alvo.", "relacoes": "Volume e intensidade determinam a carga (TRIMP, aguda e crônica) e, por consequência, podem influenciar a VFC, a FC de repouso e a prontidão nos dias seguintes.", "refs": ["seiler_2010", "garmin_training_load", "banister_1975"], "observado": ["Semana 01–07/11: 4 sessões, 53 min, 4,2 km, TRIMP 32,9.", "Semana 08–14/11: 7 sessões, 187 min, 54,0 km, TRIMP 164,7.", "Semana 15–21/11: 5 sessões, 144 min, 48,8 km, TRIMP 123,7.", "Semana 22–28/11: 2 sessões, 72 min, 11,1 km, TRIMP 99,4.", "Corridas com maior intensidade: 08/11 (93% da FCmáx, TRIMP/min 1,99, efeito aeróbico 3,9) e 21/11 (85%, TRIMP/min 1,45, efeito anaeróbico 1,1); corridas leves/longas de 72 a 79% da FCmáx (TRIMP/min de 0,82 a 1,13).", "Foco de carga: aeróbico baixo 332,9 (alvo 199–527), aeróbico alto 450,2 (alvo 400–728), anaeróbico 11,8 (alvo 109–327); feedback ANAEROBIC_SHORTAGE."], "interpretacao": [{"texto": "O foco de carga mostra aeróbico baixo e alto dentro das faixas-alvo e anaeróbico abaixo da faixa, o que a Garmin classifica como falta de estímulo anaeróbico.", "refs": ["garmin_training_load"]}, {"texto": "O volume subiu da 1ª para a 2ª semana (de 53 para 187 min) e depois diminuiu, enquanto o TRIMP semanal caiu menos nas últimas semanas do que o tempo, indicando sessões mais intensas por minuto.", "refs": ["banister_1975"]}], "limitacoes": ["As sessões de força são curtas (6 a 10 min) e têm TRIMP 0,0 (método ignorado), então não entram na carga.", "A semana de 22–28/11 está com dados parciais de acordo com o painel (2 sessões) e não deve ser comparada diretamente às anteriores.", "O TRIMP do ciclismo foi estimado por potência, enquanto o da corrida usa frequência cardíaca; as escalas podem não ser equivalentes.", "Não é possível dizer, apenas com esses dados, qual deveria ser a distribuição ideal de intensidade para você."]}}, "relacoes": [{"titulo": "Carga do dia × prontidão do dia seguinte", "observado": "TRIMP do dia × prontidão na manhã seguinte: r = −0,56 (n = 27). Carga aguda × prontidão: r = −0,35 (n = 28).", "interpretacao": "Dias com mais carga tendem a ser seguidos por prontidão menor, o que é coerente com o fato de a carga aguda ser um dos fatores da prontidão da Garmin. É a relação mais forte entre treino e recuperação neste período, mas ainda moderada.", "refs": ["garmin_training_readiness", "halson_2014"], "limitacao": "Correlação não indica causa; são apenas 27 pares em um mês, e a prontidão também depende de sono, VFC e estresse."}, {"titulo": "Carga do dia × VFC da noite seguinte", "observado": "TRIMP do dia × VFC da noite seguinte: r = −0,37 (n = 27).", "interpretacao": "A associação negativa sugere uma tendência de VFC menor após dias de treino mais pesado, o que é um padrão descrito na literatura de monitoramento. Contudo, a força da relação é moderada a fraca.", "refs": ["plews_2013", "halson_2014"], "limitacao": "Relação moderada a fraca, com n = 27 e muita variação diária da VFC (desvio-padrão 4,36 ms); não prova causa."}, {"titulo": "FC de repouso × VFC", "observado": "FC de repouso × VFC da noite: r = −0,78 (n = 28).", "interpretacao": "É a relação mais forte dos dados: quando a VFC é mais baixa, a FC de repouso tende a ser mais alta, e vice-versa. Os dois indicadores parecem refletir o mesmo estado de recuperação neste período.", "refs": ["buchheit_2014"], "limitacao": "Os dois sinais podem ser medidos na mesma noite e não são totalmente independentes; correlação não indica causa."}, {"titulo": "Sono e VFC × prontidão", "observado": "Horas de sono × prontidão: r = 0,19 (n = 28); VFC × prontidão: r = 0,41 (n = 28).", "interpretacao": "A VFC teve associação moderada com a prontidão, enquanto as horas de sono, isoladamente, tiveram relação fraca e incerta. A prontidão da Garmin também considera qualidade e histórico de sono, e não apenas as horas.", "refs": ["garmin_training_readiness", "fullagar_2015"], "limitacao": "Com |r| < 0,3 para o sono, a relação é fraca/incerta; ambas baseadas em n = 28 e sem prova de causa."}], "padroes": [{"titulo": "Sinais de recuperação piorando na última semana", "observado": "Últimos 7 dias vs. anteriores: VFC 49,86 vs. 53,76 ms; FC de repouso 51,43 vs. 48,71 bpm; prontidão 62,57 vs. 74,57; Body Battery máx. 72,29 vs. 85,76; estresse 27,71 vs. 24,19.", "interpretacao": "Vários indicadores se moveram na mesma direção (menos recuperação), e a VFC saiu da faixa de base em 27 e 28/11. A leitura em conjunto é mais robusta do que a de qualquer marcador isolado.", "refs": ["meeusen_2013", "buchheit_2014"], "limitacao": "Não existe um marcador único que defina fadiga ou overreaching, e as diferenças são pequenas frente à variação diária."}, {"titulo": "Carga recente menor, mas com sinais de recuperação mais baixos", "observado": "Carga aguda EWMA caiu de 19,28 (dias anteriores) para 16,89 (últimos 7 dias); ACWR médio 0,9 contra 0,91; TRIMP semanal de 164,7 (08–14/11) para 99,4 (22–28/11).", "interpretacao": "A carga mais baixa na última semana não acompanhou melhora nos indicadores de recuperação, o que indica que outros fatores (sono, estresse, treinos anteriores) podem estar contribuindo.", "refs": ["halson_2014"], "limitacao": "Os dados não permitem identificar a causa; a carga das semanas anteriores e o estresse podem ter efeito atrasado."}, {"titulo": "Sono com menos profundo e REM", "observado": "Sono profundo: 1,11 h vs. 1,37 h; REM: 1,0 h vs. 1,15 h; pontuação 74,43 vs. 78,38; duração praticamente estável (6,94 vs. 6,99 h).", "interpretacao": "A duração do sono se manteve, mas a pontuação e as estimativas de estágios caíram na última semana.", "refs": ["garmin_sleep_score", "dezambotti_2019"], "limitacao": "A classificação de estágios por relógio é imprecisa; diferenças pequenas devem ser vistas com cautela."}, {"titulo": "Pico de volume na segunda semana e dias de maior intensidade", "observado": "Semana de 08–14/11: 7 sessões, 187 min, 54,0 km, TRIMP 164,7; corrida de 08/11 a 93% da FCmáx (TRIMP 55,2); semana de 22–28/11: 2 sessões e TRIMP 99,4.", "interpretacao": "O maior volume e a sessão mais intensa do período ocorreram em 08–14/11; na última semana houve menos sessões, porém com intensidade média alta (84% da FCmáx).", "refs": ["seiler_2010"], "limitacao": "A semana mais recente tem apenas 2 sessões, então a comparação é limitada."}], "validacao": {"refs_descartadas": [], "interpretacoes_removidas": 0}}, "references": [{"id": "garmin_hrv_status", "citation": "Garmin. HRV Status — Health Science.", "url": "https://www.garmin.com/en-US/garmin-technology/health-science/hrv-status/", "topics": "VFC/HRV noturna, linha de base pessoal (~3 semanas), status Balanced/Unbalanced/Low/Poor, média de 7 dias"}, {"id": "garmin_fr265_hrv", "citation": "Garmin. Forerunner 265 Series Owner's Manual — Heart Rate Variability Status.", "url": "https://www8.garmin.com/manuals/webhelp/GUID-F41EAFB3-6CC9-42DE-9C6C-9E358DBB0671/EN-US/GUID-9282196F-D969-404D-B678-F48A13D8D0CB.html", "topics": "definição dos status de VFC no Forerunner 265, comparação da média de 7 dias com a faixa de base"}, {"id": "garmin_training_readiness", "citation": "Garmin. Training Readiness — Running Science.", "url": "https://www.garmin.com/en-US/garmin-technology/running-science/physiological-measurements/training-readiness/", "topics": "prontidão para treino, fatores (sono, histórico de sono, tempo de recuperação, VFC, carga aguda, estresse), faixas de pontuação"}, {"id": "garmin_training_load", "citation": "Garmin. Training Load — Running Science.", "url": "https://www.garmin.com/en-US/garmin-technology/running-science/physiological-measurements/training-load/", "topics": "carga aguda baseada em EPOC, foco de carga (aeróbico baixo/alto, anaeróbico)"}, {"id": "garmin_training_load_faq", "citation": "Garmin Support. What Is Training Load on My Garmin Device?", "url": "https://support.garmin.com/en-US/?faq=SEkNpdGyhR917js0qQL3Q6", "topics": "carga aguda, carga crônica, razão de carga"}, {"id": "garmin_training_status", "citation": "Garmin. Training Status — Running Science.", "url": "https://www.garmin.com/en-US/garmin-technology/running-science/physiological-measurements/training-status/", "topics": "status de treino (Productive, Maintaining, Recovery, Unproductive, Detraining, Overreaching, Strained), VO2máx e carga"}, {"id": "garmin_sleep_score", "citation": "Garmin. How Garmin Watches Track Your Sleep and Calculate Sleep Score.", "url": "https://www.garmin.com/en-US/blog/fitness/how-garmin-watches-track-your-sleep-calculate-sleep-score/", "topics": "pontuação de sono 0–100 (duração, qualidade, recuperação), estágios de sono no relógio"}, {"id": "garmin_body_battery", "citation": "Garmin Support. Body Battery Frequently Asked Questions.", "url": "https://support.garmin.com/en-US/?faq=VOFJAsiXut9K19k1qEn5W5", "topics": "Body Battery (5–100): VFC, estresse, sono e atividade como entradas; período de aprendizado"}, {"id": "banister_1975", "citation": "Banister EW, Calvert TW, Savage MV, Bach T. A systems model of training for athletic performance. Aust J Sports Med. 1975;7:57–61.", "url": null, "topics": "modelo de impulso de treino (TRIMP), fadiga × aptidão"}, {"id": "foster_1998", "citation": "Foster C. Monitoring training in athletes with reference to overtraining syndrome. Med Sci Sports Exerc. 1998;30(7):1164–1168.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Monitoring+training+in+athletes+with+reference+to+overtraining+syndrome%22%5BTitle%5D", "topics": "monitoramento de carga, monotonia e strain, relação com overtraining"}, {"id": "halson_2014", "citation": "Halson SL. Monitoring training load to understand fatigue in athletes. Sports Med. 2014;44 Suppl 2:S139–147.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Monitoring+training+load+to+understand+fatigue+in+athletes%22%5BTitle%5D", "topics": "carga interna × externa, marcadores de fadiga (FC, VFC, sono, percepção)"}, {"id": "gabbett_2016", "citation": "Gabbett TJ. The training-injury prevention paradox: should athletes be training smarter and harder? Br J Sports Med. 2016;50(5):273–280.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22The+training-injury+prevention+paradox%3A+should+athletes+be+training+smarter+and+harder%3F%22%5BTitle%5D", "topics": "razão carga aguda:crônica (ACWR), picos de carga e risco de lesão"}, {"id": "williams_2017", "citation": "Williams S, West S, Cross MJ, Stokes KA. Better way to determine the acute:chronic workload ratio? Br J Sports Med. 2017;51(3):209–210.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Better+way+to+determine+the+acute%3Achronic+workload+ratio%3F%22%5BTitle%5D", "topics": "ACWR por médias móveis exponenciais (EWMA)"}, {"id": "impellizzeri_2020", "citation": "Impellizzeri FM, Tenan MS, Kempton T, Novak A, Coutts AJ. Acute:Chronic Workload Ratio: Conceptual Issues and Fundamental Pitfalls. Int J Sports Physiol Perform. 2020;15(6):907–913.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Acute%3AChronic+Workload+Ratio%3A+Conceptual+Issues+and+Fundamental+Pitfalls%22%5BTitle%5D", "topics": "LIMITAÇÕES do ACWR: problemas conceituais e estatísticos, cautela ao usar como preditor de lesão"}, {"id": "seiler_2010", "citation": "Seiler S. What is best practice for training intensity and duration distribution in endurance athletes? Int J Sports Physiol Perform. 2010;5(3):276–291.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22What+is+best+practice+for+training+intensity+and+duration+distribution+in+endurance+athletes%3F%22%5BTitle%5D", "topics": "distribuição de intensidade (maior parte em baixa intensidade), volume × intensidade"}, {"id": "meeusen_2013", "citation": "Meeusen R, et al. Prevention, diagnosis, and treatment of the overtraining syndrome: joint consensus statement of the ECSS and ACSM. Med Sci Sports Exerc. 2013;45(1):186–205.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Prevention%2C+diagnosis%2C+and+treatment+of+the+overtraining+syndrome%22%5BTitle%5D", "topics": "overreaching funcional/não funcional, overtraining, ausência de marcador único"}, {"id": "taskforce_1996", "citation": "Task Force of the ESC and NASPE. Heart rate variability: standards of measurement, physiological interpretation and clinical use. Circulation. 1996;93(5):1043–1065.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Heart+rate+variability%3A+standards+of+measurement%2C+physiological+interpretation+and+clinical+use%22%5BTitle%5D", "topics": "definição de VFC, métricas, interpretação fisiológica (modulação autonômica)"}, {"id": "shaffer_2017", "citation": "Shaffer F, Ginsberg JP. An Overview of Heart Rate Variability Metrics and Norms. Front Public Health. 2017;5:258.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22An+Overview+of+Heart+Rate+Variability+Metrics+and+Norms%22%5BTitle%5D", "topics": "métricas de VFC (RMSSD etc.), grande variação entre indivíduos"}, {"id": "plews_2013", "citation": "Plews DJ, Laursen PB, Stanley J, Kilding AE, Buchheit M. Training adaptation and heart rate variability in elite endurance athletes: opening the door to effective monitoring. Sports Med. 2013;43(9):773–781.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Training+adaptation+and+heart+rate+variability+in+elite+endurance+athletes%22%5BTitle%5D", "topics": "VFC em médias móveis de 7 dias, comparação com a linha de base individual, variação diária"}, {"id": "buchheit_2014", "citation": "Buchheit M. Monitoring training status with HR measures: do all roads lead to Rome? Front Physiol. 2014;5:73.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Monitoring+training+status+with+HR+measures%3A+do+all+roads+lead+to+Rome%3F%22%5BTitle%5D", "topics": "FC de repouso, VFC e FC de exercício no monitoramento; interpretação contextual"}, {"id": "bosquet_2008", "citation": "Bosquet L, Merkari S, Arvisais D, Aubert AE. Is heart rate a convenient tool to monitor over-reaching? A systematic review of the literature. Br J Sports Med. 2008;42(9):709–714.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Is+heart+rate+a+convenient+tool+to+monitor+over-reaching%3F%22%5BTitle%5D", "topics": "FC de repouso como marcador de overreaching: alterações pequenas e inconsistentes"}, {"id": "watson_2015", "citation": "Watson NF, et al. Recommended Amount of Sleep for a Healthy Adult: A Joint Consensus Statement of the AASM and SRS. Sleep. 2015;38(6):843–844.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Recommended+Amount+of+Sleep+for+a+Healthy+Adult%22%5BTitle%5D", "topics": "adultos: 7 horas ou mais de sono por noite, regularmente"}, {"id": "ohayon_2004", "citation": "Ohayon MM, Carskadon MA, Guilleminault C, Vitiello MV. Meta-analysis of quantitative sleep parameters from childhood to old age in healthy individuals. Sleep. 2004;27(7):1255–1273.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Meta-analysis+of+quantitative+sleep+parameters+from+childhood+to+old+age+in+healthy+individuals%22%5BTitle%5D", "topics": "proporções típicas de estágios do sono (N3/profundo, REM) por idade, medidas por polissonografia"}, {"id": "ohayon_2017", "citation": "Ohayon M, et al. National Sleep Foundation's sleep quality recommendations: first report. Sleep Health. 2017;3(1):6–19.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22National+Sleep+Foundation%27s+sleep+quality+recommendations%3A+first+report%22%5BTitle%5D", "topics": "indicadores de boa qualidade de sono (latência, despertares, eficiência)"}, {"id": "fullagar_2015", "citation": "Fullagar HH, et al. Sleep and athletic performance: the effects of sleep loss on exercise performance, and physiological and cognitive responses to exercise. Sports Med. 2015;45(2):161–186.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Sleep+and+athletic+performance%3A+the+effects+of+sleep+loss+on+exercise+performance%22%5BTitle%5D", "topics": "relação sono × desempenho e recuperação em atletas"}, {"id": "dezambotti_2019", "citation": "de Zambotti M, Cellini N, Goldstone A, Colrain IM, Baker FC. Wearable Sleep Technology in Clinical and Research Settings. Med Sci Sports Exerc. 2019;51(7):1538–1557.", "url": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Wearable+Sleep+Technology+in+Clinical+and+Research+Settings%22%5BTitle%5D", "topics": "LIMITAÇÕES de relógios: boa detecção sono/vigília, precisão limitada na classificação de estágios"}], "maxHr": 189, "generatedAt": "28/11/2026 14:50"}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
-    // Injected Data (kept for backwards compatibility/browser features)
-    const rawBriefing = "\ud83d\udd0b Briefing Di\u00e1rio \u2014 28/11/2026\n\n**Recupera\u00e7\u00e3o:** \ud83d\udfe1\nSono de 7h45 com Sleep Score 80 (Bom): sono profundo 1h07 (14%), leve 5h43 (74%), REM 55min (12%) e apenas 5min acordado. Profundo e REM ficaram abaixo do ideal (16\u201333% e 21\u201331%), e o estresse no sono foi \"Regular\". A VFC noturna foi de 50 ms (pico de 5 min: 73 ms), status UNBALANCED, no limite inferior da faixa de equil\u00edbrio (51\u201360 ms). A FC de repouso est\u00e1 em 54 bpm vs. 51 bpm da m\u00e9dia de 7 dias (+3 bpm), sinal leve de fadiga residual. Body Battery em 65 (recarga de 61 no sono, gasto de 4, 66 ao acordar), prontid\u00e3o baixa (49, \"Ou\u00e7a seu corpo\") e tempo de recupera\u00e7\u00e3o de 1 h. Respira\u00e7\u00e3o em 15 rpm e SpO2 m\u00e9dia de 95% (m\u00ednima de 88%, \u00faltima leitura de 96%), levemente abaixo da faixa ideal.\n\n**Carga:** \ud83d\udfe2\nStatus Garmin **Produtivo** (PRODUCTIVE_5), com ACWR de 0,8 (\u00f3timo), carga aguda de 213 vs. cr\u00f4nica de 237, e tend\u00eancia de fitness positiva. A semana foi est\u00e1vel, com dois treinos de intensidade semelhante (TRIMP ~50 cada, em 23/11 e 26/11) e nenhum pico de carga. O equil\u00edbrio de carga mostra **escassez anaer\u00f3bica** (11,8 vs. m\u00ednimo de 109), enquanto baixo aer\u00f3bico (333) e alto aer\u00f3bico (450) est\u00e3o dentro das faixas-alvo.\n\n**Performance:** \ud83d\udfe2\nVO2Max combinado de 44,0 (corrida 45,0 / ciclismo estimado 36,5), classifica\u00e7\u00e3o Cooper **Bom** para a corrida (44,0\u201348,3) e no limite inferior do Satisfat\u00f3rio no combinado. A Idade Fitness \u00e9 de 34,3 anos vs. 39 cronol\u00f3gicos (alcan\u00e7\u00e1vel: 33,6). Previs\u00f5es Garmin: 5k em 25:58 (5:11/km), 10k em 55:58 (5:35/km), 21k em 2:08:36 (6:05/km) e maratona em 4:45:19 (6:45/km). Os dados de limiar de lactato (FC 176 bpm) t\u00eam ritmo inconsistente (54:32/km) e devem ser desconsiderados at\u00e9 nova medi\u00e7\u00e3o.\n\n**An\u00e1lise Integrada:** \ud83d\udd0d\nA carga est\u00e1 est\u00e1vel e produtiva, e a base aer\u00f3bica est\u00e1 bem constru\u00edda. J\u00e1 a recupera\u00e7\u00e3o est\u00e1 em n\u00edvel moderado: VFC no limite inferior do equil\u00edbrio, FC de repouso 3 bpm acima da m\u00e9dia e prontid\u00e3o baixa, apesar de bom sono. O padr\u00e3o dominante \u00e9 \"pronto para trabalho leve, n\u00e3o para qualidade\", o que combina com o treino f\u00e1cil do Runna: ele mant\u00e9m o volume sem pressionar a recupera\u00e7\u00e3o.\n\n**A\u00e7\u00e3o do Dia:** \ud83c\udfaf\nExecute o treino do Runna: **5,5 km de corrida leve (35\u201340 min)**.\n- **Ritmo:** conversa f\u00e1cil, nunca mais r\u00e1pido que 6:45/km. \u00c9 um limite, n\u00e3o um alvo, ent\u00e3o vale correr entre 6:45 e 7:15/km se o corpo pedir.\n- **Zona de FC:** Z1\u2013Z2, idealmente abaixo de ~140 bpm (cerca de 75% da FCm\u00e1x de 189 bpm). Se a FC subir acima disso, reduza o ritmo ou alterne com caminhada curta.\n- **Estrat\u00e9gia:** comece bem devagar nos primeiros 10 min, mantenha o ritmo constante e termine sem acelerar. Como a prontid\u00e3o est\u00e1 baixa (49), interrompa ou encurte a sess\u00e3o se a sensa\u00e7\u00e3o for de peso nas pernas.\n- **P\u00f3s-treino:** hidrata\u00e7\u00e3o, refei\u00e7\u00e3o com carboidrato e prote\u00edna e sono regular \u00e0 noite, para recuperar a VFC. Como o est\u00edmulo anaer\u00f3bico est\u00e1 em falta, converse com seu plano sobre incluir tiros curtos em um dia de recupera\u00e7\u00e3o melhor, e n\u00e3o hoje.";
-    const activities = [{"date": "2026-11-26", "name": "Barra dos Coqueiros - S1 Qui Treino de ritmo - 400 m v", "sport": "running", "duration_min": 37.0, "avg_hr": 158.0, "avg_watts": 302.0, "trimp": 49.9, "method": "hrss", "garmin_vo2max": 45.0, "estimated_vo2max": 42.3, "aerobic_training_effect": 3.4000000953674316, "anaerobic_training_effect": 0.0, "activity_training_load": 97.89114379882812, "source": "garmin"}, {"date": "2026-11-23", "name": "Barra dos Coqueiros - S1 Seg Treino longo - 9 km longo", "sport": "running", "duration_min": 36.0, "avg_hr": 159.0, "avg_watts": 311.0, "trimp": 49.5, "method": "hrss", "garmin_vo2max": 45.0, "estimated_vo2max": 42.96, "aerobic_training_effect": 3.5999999046325684, "anaerobic_training_effect": 0.0, "activity_training_load": 111.78765869140625, "source": "garmin"}];
-    
+(function () {
+  "use strict";
+  const D = JSON.parse(document.getElementById("data").textContent);
+  const ctx = D.ctx, B = D.briefing || {}, T = D.today || {};
+  const ROWS = ctx.rows || [];
+  const REF_BY_ID = Object.fromEntries((D.references || []).map(r => [r.id, r]));
+  const refOrder = [];
+  let DAYS = 28;
+  const charts = [];
+  const tables = [];
 
+  // ---------- helpers ----------
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = String(text);
+    return e;
+  }
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const fmtDate = iso => { const [y, m, d] = iso.split("-"); return d + "/" + m; };
+  const num = (v, dec = 1) => (v === null || v === undefined || Number.isNaN(v)) ? "—"
+    : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: dec });
+  const hm = h => { if (h === null || h === undefined) return "—"; const t = Math.round(h * 60); return Math.floor(t / 60) + "h" + String(t % 60).padStart(2, "0"); };
+  const LEVEL = { PRIME: "Ótima", HIGH: "Alta", MODERATE: "Moderada", LOW: "Baixa", POOR: "Ruim" };
+  const HRV_ST = { BALANCED: "Equilibrado", UNBALANCED: "Desequilibrado", LOW: "Baixo", POOR: "Ruim", NONE: "Sem status" };
+  const TS = { PRODUCTIVE: "Produtivo", MAINTAINING: "Mantendo", RECOVERY: "Recuperação", UNPRODUCTIVE: "Improdutivo",
+    DETRAINING: "Destreinando", OVERREACHING: "Sobrecarga", STRAINED: "Sobrecarregado", PEAKING: "Pico", NOT_APPLICABLE: "N/A" };
+
+  function refLinks(ids) {
+    const sup = el("sup");
+    (ids || []).forEach(id => {
+      if (!REF_BY_ID[id]) return;
+      if (!refOrder.includes(id)) refOrder.push(id);
+      const n = refOrder.indexOf(id) + 1;
+      const a = el("a", null, "[" + n + "]");
+      a.href = "#ref-" + id;
+      a.title = REF_BY_ID[id].citation;
+      sup.appendChild(a);
+    });
+    return sup;
+  }
+
+  const visibleRows = () => ROWS.slice(-DAYS);
+
+  // ---------- header / banner / summary ----------
+  const p = ctx.periodo || {};
+  document.getElementById("period").textContent =
+    p.inicio ? `Período: ${fmtDate(p.inicio)} a ${fmtDate(p.fim)} (${p.dias} dias) · Garmin Forerunner 265 + Strava · gerado em ${D.generatedAt}` : "Sem histórico disponível.";
+  if (B.aviso) {
+    const b = el("div", "banner"); b.appendChild(el("strong", null, "Aviso: ")); b.appendChild(document.createTextNode(B.aviso));
+    document.getElementById("banner").appendChild(b);
+  }
+  if ((ctx.missing || []).length) {
+    const b = el("div", "banner", "Sem dados no período para: " + ctx.missing.join(", ") + ".");
+    document.getElementById("banner").appendChild(b);
+  }
+  document.getElementById("resumo").textContent = B.resumo || "Resumo não disponível.";
+
+  // ---------- stat tiles (observed) ----------
+  const TILES = [
+    ["sono_horas", "Sono por noite", "h", 2, v => hm(v)],
+    ["vfc_noite_ms", "VFC noturna", "ms", 1],
+    ["fc_repouso_bpm", "FC de repouso", "bpm", 1],
+    ["prontidao", "Prontidão (Garmin)", "/100", 0],
+    ["acwr", "ACWR (carga aguda:crônica)", "", 2],
+  ];
+  const tilesEl = document.getElementById("tiles");
+  TILES.forEach(([key, label, unit, dec, fmt]) => {
+    const s = (ctx.stats || {})[key] || {};
+    const t = el("div", "tile");
+    t.appendChild(el("div", "label", label));
+    const v = el("div", "value", fmt ? fmt(s.media_ultimos_7d) : num(s.media_ultimos_7d, dec));
+    if (!fmt && unit) v.appendChild(el("span", "unit", " " + unit));
+    t.appendChild(v);
+    const d = s.diferenca_7d_vs_anteriores;
+    let txt = "sem comparação";
+    if (d !== null && d !== undefined) {
+      const arrow = d > 0 ? "▲" : d < 0 ? "▼" : "■";
+      const dv = fmt ? (Math.abs(d) * 60).toFixed(0) + " min" : num(Math.abs(d), dec) + (unit ? " " + unit : "");
+      txt = `${arrow} ${d > 0 ? "+" : d < 0 ? "−" : ""}${dv} vs média anterior (${fmt ? hm(s.media_dias_anteriores) : num(s.media_dias_anteriores, dec)})`;
+    }
+    t.appendChild(el("div", "delta", txt));
+    tilesEl.appendChild(t);
+  });
+
+  // ---------- chart plumbing ----------
+  const crosshair = {
+    id: "crosshair",
+    afterDatasetsDraw(chart) {
+      const a = chart.tooltip && chart.tooltip.getActiveElements();
+      if (!a || !a.length || chart.config.type === "scatter") return;
+      const x = a[0].element.x, { top, bottom } = chart.chartArea, c = chart.ctx;
+      c.save(); c.strokeStyle = css("--axis"); c.lineWidth = 1;
+      c.beginPath(); c.moveTo(x, top); c.lineTo(x, bottom); c.stroke(); c.restore();
+    }
+  };
+
+  function baseOptions(extra) {
+    const grid = css("--grid"), text2 = css("--text-2");
+    const o = {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { labels: { color: text2, boxWidth: 14, boxHeight: 2, usePointStyle: false } },
+        tooltip: {
+          backgroundColor: css("--surface"), titleColor: css("--text"), bodyColor: css("--text"),
+          borderColor: css("--axis"), borderWidth: 1, padding: 10, boxWidth: 12, boxHeight: 2,
+          bodyFont: { weight: "600" }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, border: { color: css("--axis") }, ticks: { color: text2, maxRotation: 0, autoSkipPadding: 12 } },
+        y: { grid: { color: grid }, border: { display: false }, ticks: { color: text2 } }
+      }
+    };
+    return deepMerge(o, extra || {});
+  }
+  function deepMerge(a, b) {
+    for (const k of Object.keys(b)) {
+      if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k]) && a[k] && typeof a[k] === "object") deepMerge(a[k], b[k]);
+      else a[k] = b[k];
+    }
+    return a;
+  }
+  const line = (label, data, color, extra) => Object.assign({
+    type: "line", label, data, borderColor: color, backgroundColor: color, borderWidth: 2,
+    pointRadius: 0, pointHoverRadius: 5, pointHitRadius: 12, tension: 0.25, spanGaps: true,
+    borderJoinStyle: "round", borderCapStyle: "round"
+  }, extra || {});
+  const bars = (label, data, color, extra) => Object.assign({
+    type: "bar", label, data, backgroundColor: color, maxBarThickness: 24,
+    borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: "bottom",
+    borderColor: css("--surface"), borderWidth: { left: 1, right: 1 }
+  }, extra || {});
+
+  function makeTable(container, build) {
+    const det = el("details");
+    det.appendChild(el("summary", null, "Ver dados em tabela"));
+    const wrap = el("div", "table-scroll");
+    det.appendChild(wrap);
+    container.appendChild(det);
+    const render = () => {
+      const { head, rows } = build();
+      const tbl = el("table"), thead = el("thead"), tr = el("tr");
+      head.forEach(h => tr.appendChild(el("th", null, h)));
+      thead.appendChild(tr); tbl.appendChild(thead);
+      const tb = el("tbody");
+      rows.forEach(r => { const row = el("tr"); r.forEach(c => row.appendChild(el("td", null, c))); tb.appendChild(row); });
+      tbl.appendChild(tb);
+      wrap.replaceChildren(tbl);
+    };
+    tables.push(render);
+    render();
+  }
+
+  // spec: {title, caption, build: () => chart config, table: () => {head, rows}}
+  function chartBox(parent, spec) {
+    const box = el("div", "chart-box");
+    box.appendChild(el("h3", null, spec.title));
+    if (spec.caption) box.appendChild(el("p", "caption", spec.caption));
+    const wrap = el("div", "canvas-wrap");
+    const canvas = el("canvas");
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", spec.title + ". Valores na tabela abaixo.");
+    wrap.appendChild(canvas);
+    box.appendChild(wrap);
+    if (spec.table) makeTable(box, spec.table);
+    parent.appendChild(box);
+    const entry = { canvas, spec, chart: null };
+    charts.push(entry);
+    drawChart(entry);
+  }
+  function drawChart(entry) {
+    if (entry.chart) entry.chart.destroy();
+    if (typeof Chart === "undefined") {
+      entry.canvas.parentNode.replaceChildren(el("p", "empty", "Gráfico indisponível (biblioteca Chart.js não carregou — sem internet?). Os valores estão na tabela abaixo."));
+      return;
+    }
+    const cfg = entry.spec.build();
+    cfg.plugins = (cfg.plugins || []).concat([crosshair]);
+    entry.chart = new Chart(entry.canvas, cfg);
+    entry.canvas.style.opacity = "";
+  }
+  function redrawAll() { charts.forEach(drawChart); tables.forEach(r => r()); }
+
+  // ---------- chart specs ----------
+  const L = () => visibleRows().map(r => fmtDate(r.date));
+  const col = k => visibleRows().map(r => r[k] ?? null);
+
+  const CHARTS = {
+    carga: [
+      {
+        title: "Carga diária (TRIMP) e médias de carga",
+        caption: "Barras: TRIMP de cada dia (soma das atividades). Linhas: carga aguda (EWMA 7 dias) e crônica (EWMA 28 dias). Mesma unidade (TRIMP).",
+        build: () => ({
+          data: { labels: L(), datasets: [
+            line("Carga aguda (7d)", col("acute"), css("--s1")),
+            line("Carga crônica (28d)", col("chronic"), css("--s2")),
+            bars("TRIMP do dia", col("trimp"), css("--muted-mark")),
+          ] },
+          options: baseOptions({ scales: { y: { beginAtZero: true, title: { display: true, text: "TRIMP", color: css("--text-2") } } } })
+        }),
+        table: () => ({ head: ["Data", "TRIMP", "Aguda", "Crônica", "ACWR"],
+          rows: visibleRows().map(r => [fmtDate(r.date), num(r.trimp), num(r.acute), num(r.chronic), num(r.acwr, 2)]) })
+      },
+      {
+        title: "ACWR — razão carga aguda : crônica",
+        caption: "Faixa cinza: 0,8–1,3, intervalo discutido por Gabbett (2016). Veja as limitações do ACWR em Impellizzeri et al. (2020).",
+        build: () => ({
+          data: { labels: L(), datasets: [
+            line("ACWR", col("acwr"), css("--s1")),
+            line("Faixa 0,8–1,3 (Gabbett, 2016)", visibleRows().map(() => 1.3), css("--band"),
+              { borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: "+1", backgroundColor: css("--band"), tension: 0 }),
+            line("_low", visibleRows().map(() => 0.8), css("--band"), { borderWidth: 0, pointRadius: 0, pointHitRadius: 0, tension: 0 }),
+          ] },
+          options: baseOptions({
+            plugins: {
+              legend: { labels: { filter: i => !i.text.startsWith("_") } },
+              tooltip: { filter: i => i.dataset.label === "ACWR" }
+            },
+            scales: { y: { suggestedMin: 0.4, suggestedMax: 1.6 } }
+          })
+        }),
+        table: () => ({ head: ["Data", "ACWR"], rows: visibleRows().map(r => [fmtDate(r.date), num(r.acwr, 2)]) })
+      }
+    ],
+    sono: [
+      {
+        title: "Duração e estágios do sono (horas)",
+        caption: "Data = manhã em que você acordou. Linha cinza: 7 h, mínimo recomendado para adultos (Watson et al., 2015).",
+        build: () => {
+          const stack = [["Profundo", "deep_h", "--s1"], ["Leve", "light_h", "--s2"], ["REM", "rem_h", "--s3"], ["Acordado", "awake_h", "--s4"]];
+          const ds = stack.map(([lab, k, c], i) => bars(lab, col(k), css(c), {
+            stack: "sono", borderWidth: { top: i ? 2 : 0 }, borderRadius: i === 3 ? { topLeft: 4, topRight: 4 } : 0
+          }));
+          ds.push(line("7 h (recomendação)", visibleRows().map(() => 7), css("--text-2"),
+            { stack: "ref", borderWidth: 1, borderDash: [4, 4], pointRadius: 0, pointHitRadius: 0, tension: 0 }));
+          return { data: { labels: L(), datasets: ds },
+            options: baseOptions({
+              plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${hm(c.raw)}` } } },
+              scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, title: { display: true, text: "horas", color: css("--text-2") } } }
+            }) };
+        },
+        table: () => ({ head: ["Data", "Total", "Profundo", "Leve", "REM", "Acordado", "Pontuação"],
+          rows: visibleRows().map(r => [fmtDate(r.date), hm(r.sleep_h), hm(r.deep_h), hm(r.light_h), hm(r.rem_h), hm(r.awake_h), num(r.sleep_score, 0)]) })
+      },
+      {
+        title: "Pontuação de sono (Garmin, 0–100)",
+        build: () => ({
+          data: { labels: L(), datasets: [line("Pontuação de sono", col("sleep_score"), css("--s1"), { pointRadius: 3 })] },
+          options: baseOptions({ plugins: { legend: { display: false } }, scales: { y: { suggestedMin: 40, suggestedMax: 100 } } })
+        }),
+        table: () => ({ head: ["Data", "Pontuação"], rows: visibleRows().map(r => [fmtDate(r.date), num(r.sleep_score, 0)]) })
+      }
+    ],
+    vfc: [
+      {
+        title: "VFC noturna (ms) e faixa de base pessoal",
+        caption: "Faixa cinza: sua faixa \"equilibrada\" calculada pela Garmin. O status compara a média de 7 dias com essa faixa.",
+        build: () => ({
+          data: { labels: L(), datasets: [
+            line("VFC da noite", col("hrv"), css("--s1"), { pointRadius: 3 }),
+            line("Média de 7 dias", col("hrv_weekly"), css("--s2")),
+            line("Faixa de base (Garmin)", col("hrv_up"), css("--band"), { borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: "+1", backgroundColor: css("--band") }),
+            line("_low", col("hrv_low"), css("--band"), { borderWidth: 0, pointRadius: 0, pointHitRadius: 0 }),
+          ] },
+          options: baseOptions({ plugins: { legend: { labels: { filter: i => !i.text.startsWith("_") } },
+            tooltip: { filter: i => !i.dataset.label.startsWith("_") && !i.dataset.label.startsWith("Faixa") } } })
+        }),
+        table: () => ({ head: ["Data", "VFC noite", "Média 7d", "Faixa base", "Status"],
+          rows: visibleRows().map(r => [fmtDate(r.date), num(r.hrv, 0), num(r.hrv_weekly, 0),
+            r.hrv_low != null ? `${r.hrv_low}–${r.hrv_up}` : "—", HRV_ST[r.hrv_status] || r.hrv_status || "—"]) })
+      }
+    ],
+    fc_repouso: [
+      {
+        title: "Frequência cardíaca de repouso (bpm)",
+        build: () => ({
+          data: { labels: L(), datasets: [line("FC de repouso", col("rhr"), css("--s1"), { pointRadius: 3 })] },
+          options: baseOptions({ plugins: { legend: { display: false } } })
+        }),
+        table: () => ({ head: ["Data", "FC repouso (bpm)"], rows: visibleRows().map(r => [fmtDate(r.date), num(r.rhr, 0)]) })
+      }
+    ],
+    prontidao: [
+      {
+        title: "Prontidão para treino (Training Readiness, 0–100)",
+        caption: "Valor da manhã (após acordar). Faixas Garmin: 1–24 Ruim · 25–49 Baixa · 50–74 Moderada · 75–94 Alta · 95–100 Ótima.",
+        build: () => ({
+          data: { labels: L(), datasets: [line("Prontidão", col("readiness"), css("--s1"), { pointRadius: 3 })] },
+          options: baseOptions({
+            plugins: { legend: { display: false }, tooltip: { callbacks: {
+              afterLabel: c => { const r = visibleRows()[c.dataIndex]; return r && r.readiness_level ? " Nível: " + (LEVEL[r.readiness_level] || r.readiness_level) : ""; } } } },
+            scales: { y: { min: 0, max: 100, ticks: { stepSize: 25 } } }
+          })
+        }),
+        table: () => ({ head: ["Data", "Prontidão", "Nível"],
+          rows: visibleRows().map(r => [fmtDate(r.date), num(r.readiness, 0), LEVEL[r.readiness_level] || r.readiness_level || "—"]) })
+      },
+      {
+        title: "Body Battery — mínimo e máximo do dia",
+        caption: "Cada barra vai do menor ao maior valor do dia (escala Garmin 5–100).",
+        build: () => ({
+          data: { labels: L(), datasets: [bars("Body Battery (mín–máx)",
+            visibleRows().map(r => (r.bb_low != null && r.bb_high != null) ? [r.bb_low, r.bb_high] : null), css("--s1"),
+            { borderRadius: 4, borderSkipped: false })] },
+          options: baseOptions({
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.raw ? ` mín ${c.raw[0]} · máx ${c.raw[1]}` : "" } } },
+            scales: { y: { min: 0, max: 100 } }
+          })
+        }),
+        table: () => ({ head: ["Data", "Mínimo", "Máximo"], rows: visibleRows().map(r => [fmtDate(r.date), num(r.bb_low, 0), num(r.bb_high, 0)]) })
+      }
+    ],
+    volume_intensidade: [
+      {
+        title: "Minutos de treino por dia",
+        caption: "Soma da duração das atividades de cada dia (Garmin + Strava, sem duplicatas).",
+        build: () => {
+          const per = {};
+          (ctx.activities || []).forEach(a => { per[a.date] = (per[a.date] || 0) + (a.duration_min || 0); });
+          return {
+            data: { labels: L(), datasets: [bars("Minutos", visibleRows().map(r => per[r.date] ? Math.round(per[r.date]) : 0), css("--s1"))] },
+            options: baseOptions({ plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } })
+          };
+        },
+        table: () => {
+          const per = {};
+          (ctx.activities || []).forEach(a => { per[a.date] = (per[a.date] || 0) + (a.duration_min || 0); });
+          return { head: ["Data", "Minutos"], rows: visibleRows().map(r => [fmtDate(r.date), num(per[r.date] || 0, 0)]) };
+        }
+      },
+      {
+        title: "Intensidade por atividade (TRIMP por minuto)",
+        caption: "Quanto maior, mais intensa a sessão por minuto. Calculado com a FC média (ou potência) de cada atividade.",
+        build: () => {
+          const start = visibleRows()[0] ? visibleRows()[0].date : "";
+          const acts = (ctx.activities || []).filter(a => a.date >= start && a.trimp_por_min != null);
+          return {
+            data: { labels: acts.map(a => fmtDate(a.date) + " " + a.sport), datasets: [bars("TRIMP/min", acts.map(a => a.trimp_por_min), css("--s3"))] },
+            options: baseOptions({
+              interaction: { mode: "nearest", intersect: true },
+              plugins: { legend: { display: false }, tooltip: { callbacks: { afterLabel: c => { const a = acts[c.dataIndex];
+                return ` ${a.name} · ${num(a.duration_min, 0)} min · FC média ${a.avg_hr ? num(a.avg_hr, 0) : "—"} (${a.pct_fcmax_media ?? "—"}% FCmáx)`; } } } },
+              scales: { x: { ticks: { display: false } }, y: { beginAtZero: true } }
+            })
+          };
+        }
+      }
+    ]
+  };
+
+  const SECTIONS = [
+    ["carga", "Carga de treinamento", () => [
+      ["Carga aguda Garmin (hoje)", num(T.garminAcuteLoad, 0)], ["Status de treino Garmin", TS[T.trainingStatus] || T.trainingStatus]]],
+    ["sono", "Sono", () => [["Pontuação de sono (última noite)", num(T.sleepScore, 0)]]],
+    ["vfc", "VFC — variabilidade da frequência cardíaca", () => [["Status VFC Garmin (hoje)", HRV_ST[T.hrvStatus] || T.hrvStatus]]],
+    ["fc_repouso", "Frequência cardíaca de repouso", () => []],
+    ["prontidao", "Recuperação e prontidão", () => [
+      ["Prontidão Garmin (hoje)", LEVEL[T.readinessLevel] || T.readinessLevel], ["Body Battery agora", num(T.bodyBatteryNow, 0)]]],
+    ["volume_intensidade", "Volume e intensidade dos treinos", () => []],
+  ];
+
+  // ---------- education panel ----------
+  function educationPanel(parent, iid) {
+    const ind = (B.indicadores || {})[iid];
+    if (!ind || !(ind.o_que_e || ind.observado?.length)) {
+      parent.appendChild(el("p", "empty", "Explicações da IA indisponíveis para este indicador."));
+      return;
+    }
+    const flow = el("div", "flow");
+    [["1 · O que é", ind.o_que_e], ["2 · O que mede", ind.o_que_mede], ["3 · Como é interpretado", ind.como_interpretar], ["4 · Relação com os outros", ind.relacoes]]
+      .forEach(([k, txt]) => {
+        const s = el("div", "step"); s.appendChild(el("div", "k", k));
+        const pp = el("p", null, txt || "—"); s.appendChild(pp); flow.appendChild(s);
+      });
+    parent.appendChild(flow);
+    if ((ind.refs || []).length) {
+      const pr = el("p", "small", "Fontes dos conceitos: "); pr.appendChild(refLinks(ind.refs)); parent.appendChild(pr);
+    } else {
+      parent.appendChild(el("p", "small", "⚠ Conceitos sem referência do catálogo — trate como explicação geral, não como fato."));
+    }
+    const ev = el("div", "evidence");
+    const box = (cls, badge, items, render) => {
+      const b = el("div", "ev " + cls); b.appendChild(el("span", "badge " + cls, badge));
+      if (!items.length) { b.appendChild(el("p", "empty", "Nada a destacar.")); }
+      else { const ul = el("ul"); items.forEach(it => ul.appendChild(render(it))); b.appendChild(ul); }
+      ev.appendChild(b);
+    };
+    box("obs", "● Observado", ind.observado || [], t => el("li", null, t));
+    box("int", "◆ Interpretação", ind.interpretacao || [], it => { const li = el("li", null, it.texto); li.appendChild(refLinks(it.refs)); return li; });
+    box("lim", "▲ Limitações", ind.limitacoes || [], t => el("li", null, t));
+    parent.appendChild(ev);
+  }
+
+  function loadBalance(parent) {
+    const lb = T.loadBalance;
+    if (!lb) return;
+    const box = el("div", "chart-box");
+    box.appendChild(el("h3", null, "Foco de carga (Garmin, últimas 4 semanas)"));
+    box.appendChild(el("p", "caption", "Barra: carga acumulada por tipo de esforço. Área cinza: faixa-alvo sugerida pela Garmin."));
+    const rows = [["Aeróbico baixo", "aerobicLow"], ["Aeróbico alto", "aerobicHigh"], ["Anaeróbico", "anaerobic"]];
+    const max = Math.max(...rows.map(([, k]) => Math.max(lb[k] || 0, lb[k + "TargetMax"] || 0))) || 1;
+    const wrap = el("div", "loadbal");
+    rows.forEach(([lab, k]) => {
+      const r = el("div", "lb-row"), lbl = el("div", "lb-label");
+      lbl.appendChild(el("span", null, lab));
+      lbl.appendChild(el("span", null, `${num(lb[k], 0)} (alvo ${num(lb[k + "TargetMin"], 0)}–${num(lb[k + "TargetMax"], 0)})`));
+      r.appendChild(lbl);
+      const tr = el("div", "lb-track"), tg = el("div", "lb-target"), v = el("div", "lb-value");
+      tg.style.left = (100 * (lb[k + "TargetMin"] || 0) / max) + "%";
+      tg.style.width = (100 * ((lb[k + "TargetMax"] || 0) - (lb[k + "TargetMin"] || 0)) / max) + "%";
+      v.style.width = (100 * (lb[k] || 0) / max) + "%";
+      tr.appendChild(tg); tr.appendChild(v); r.appendChild(tr); wrap.appendChild(r);
+    });
+    box.appendChild(wrap);
+    parent.appendChild(box);
+  }
+
+  function activitiesTable(parent) {
+    const box = el("div", "chart-box");
+    box.appendChild(el("h3", null, "Volume por semana (últimas 4 semanas, fixo)"));
+    const t = el("table"), th = el("tr");
+    ["Semana", "Sessões", "Minutos", "km", "TRIMP"].forEach(h => th.appendChild(el("th", null, h)));
+    const thead = el("thead"); thead.appendChild(th); t.appendChild(thead);
+    const tb = el("tbody");
+    (ctx.weekly || []).forEach(w => { const r = el("tr");
+      [`${fmtDate(w.inicio)}–${fmtDate(w.fim)}`, w.sessoes, num(w.minutos, 0), num(w.km), num(w.trimp)].forEach(c => r.appendChild(el("td", null, c)));
+      tb.appendChild(r); });
+    t.appendChild(tb);
+    const sc = el("div", "table-scroll"); sc.appendChild(t); box.appendChild(sc);
+    makeTable(box, () => {
+      const start = visibleRows()[0] ? visibleRows()[0].date : "";
+      return { head: ["Data", "Atividade", "Tipo", "Min", "km", "FC média", "%FCmáx", "TRIMP", "TRIMP/min", "Efeito aeróbico", "Efeito anaeróbico"],
+        rows: (ctx.activities || []).filter(a => a.date >= start).slice().reverse().map(a => [fmtDate(a.date), a.name, a.sport,
+          num(a.duration_min, 0), num(a.distance_km), num(a.avg_hr, 0), a.pct_fcmax_media ?? "—", num(a.trimp), num(a.trimp_por_min, 2),
+          num(a.aerobic_training_effect), num(a.anaerobic_training_effect)]) };
+    });
+    box.querySelector("details summary").textContent = "Ver todas as atividades do período";
+    parent.appendChild(box);
+  }
+
+  // ---------- render sections ----------
+  const main = document.getElementById("sections");
+  SECTIONS.forEach(([iid, title, chips]) => {
+    const sec = el("section", "card"); sec.id = "sec-" + iid;
+    const head = el("div", "section-head"); head.appendChild(el("h2", null, title));
+    const ch = el("div", "chips");
+    chips().filter(([, v]) => v !== undefined && v !== null && v !== "—").forEach(([k, v]) => {
+      const c = el("span", "chip"); c.appendChild(el("span", "badge obs", "●")); c.appendChild(document.createTextNode(` ${k}: ${v}`)); ch.appendChild(c);
+    });
+    head.appendChild(ch); sec.appendChild(head);
+    const grid = el("div", "charts");
+    (CHARTS[iid] || []).forEach(spec => chartBox(grid, spec));
+    if (iid === "volume_intensidade") { loadBalance(grid); activitiesTable(grid); }
+    sec.appendChild(grid);
+    educationPanel(sec, iid);
+    main.appendChild(sec);
+  });
+
+  // ---------- relations (scatter, full period) ----------
+  const REL_DEF = {
+    trimp_vfc_dia_seguinte: ["trimp", "hrv", 1, "TRIMP do dia", "VFC na noite seguinte (ms)"],
+    trimp_prontidao_dia_seguinte: ["trimp", "readiness", 1, "TRIMP do dia", "Prontidão na manhã seguinte"],
+    sono_prontidao: ["sleep_h", "readiness", 0, "Horas de sono", "Prontidão"],
+    vfc_prontidao: ["hrv", "readiness", 0, "VFC da noite (ms)", "Prontidão"],
+    fcr_vfc: ["rhr", "hrv", 0, "FC de repouso (bpm)", "VFC (ms)"],
+    carga_aguda_prontidao: ["acute", "readiness", 0, "Carga aguda (EWMA 7d)", "Prontidão"],
+  };
+  const relCharts = document.getElementById("rel-charts");
+  (ctx.relations || []).forEach(rel => {
+    const def = REL_DEF[rel.id]; if (!def) return;
+    const [xk, yk, lag, xl, yl] = def;
+    const pts = [];
+    ROWS.forEach((r, i) => { const n = ROWS[i + lag]; if (n && r[xk] != null && n[yk] != null) pts.push({ x: r[xk], y: n[yk], d: r.date }); });
+    chartBox(relCharts, {
+      title: rel.descricao,
+      caption: `r = ${rel.pearson_r != null ? num(rel.pearson_r, 2) : "—"} · n = ${rel.n_pares} pares (28 dias; não muda com o filtro)`,
+      build: () => ({
+        type: "scatter",
+        data: { datasets: [{ label: rel.descricao, data: pts, backgroundColor: css("--s1"), borderColor: css("--surface"), borderWidth: 2, pointRadius: 5, pointHoverRadius: 7, pointHitRadius: 12 }] },
+        options: baseOptions({
+          interaction: { mode: "nearest", intersect: true },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${fmtDate(c.raw.d)}: ${xl} ${num(c.raw.x)} → ${yl} ${num(c.raw.y)}` } } },
+          scales: { x: { type: "linear", title: { display: true, text: xl, color: css("--text-2") }, grid: { display: true, color: css("--grid") } },
+                    y: { title: { display: true, text: yl, color: css("--text-2") } } }
+        })
+      }),
+      table: () => ({ head: ["Data", xl, yl], rows: pts.map(p => [fmtDate(p.d), num(p.x), num(p.y)]) })
+    });
+  });
+
+  function itemCards(containerId, items) {
+    const c = document.getElementById(containerId);
+    if (!items || !items.length) { c.appendChild(el("p", "empty", "Conteúdo da IA indisponível.")); return; }
+    items.forEach(it => {
+      const card = el("div", "item");
+      card.appendChild(el("h3", null, it.titulo));
+      if (it.observado) { const p1 = el("p"); p1.appendChild(el("span", "badge obs", "● Observado")); p1.appendChild(document.createTextNode(" " + it.observado)); card.appendChild(p1); }
+      if (it.interpretacao) { const p2 = el("p"); p2.appendChild(el("span", "badge int", "◆ Interpretação")); p2.appendChild(document.createTextNode(" " + it.interpretacao)); p2.appendChild(refLinks(it.refs)); card.appendChild(p2); }
+      if (it.limitacao) { const p3 = el("p"); p3.appendChild(el("span", "badge lim", "▲ Limitação")); p3.appendChild(document.createTextNode(" " + it.limitacao)); card.appendChild(p3); }
+      c.appendChild(card);
+    });
+  }
+  itemCards("rel-items", B.relacoes);
+  itemCards("pad-items", B.padroes);
+
+  // ---------- references ----------
+  const refsEl = document.getElementById("refs");
+  if (!refOrder.length) refsEl.appendChild(el("li", "empty", "Nenhuma referência citada."));
+  refOrder.forEach(id => {
+    const r = REF_BY_ID[id], li = el("li"); li.id = "ref-" + id;
+    li.appendChild(document.createTextNode(r.citation + " "));
+    if (r.url) { const a = el("a", null, r.url.includes("pubmed") ? "PubMed" : "Link oficial"); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; li.appendChild(a); }
+    refsEl.appendChild(li);
+  });
+  const v = B.validacao || {};
+  const vt = [];
+  if ((v.refs_descartadas || []).length) vt.push(`${v.refs_descartadas.length} citação(ões) fora do catálogo descartada(s): ${v.refs_descartadas.join(", ")}`);
+  if (v.interpretacoes_removidas) vt.push(`${v.interpretacoes_removidas} interpretação(ões) sem referência removida(s)`);
+  document.getElementById("validation").textContent = vt.length ? "Validação automática: " + vt.join(" · ") + "." : "Validação automática: todas as citações da IA estão no catálogo.";
+  document.getElementById("footer").textContent =
+    "Fontes dos dados: Garmin Connect (sono, VFC, FC de repouso, prontidão, Body Battery, status de treino) e Strava. TRIMP, cargas EWMA, ACWR, médias e correlações são calculados pelo FitCoach a partir desses dados. Textos educativos gerados por IA; não substituem orientação médica ou profissional.";
+
+  // ---------- filter + theme ----------
+  document.querySelectorAll(".filters button").forEach(btn => btn.addEventListener("click", () => {
+    DAYS = Number(btn.dataset.days);
+    document.querySelectorAll(".filters button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    charts.forEach(e => { if (e.chart) e.chart.canvas.style.opacity = 0.5; });
+    requestAnimationFrame(redrawAll);
+  }));
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  if (mq.addEventListener) mq.addEventListener("change", redrawAll);
+})();
 </script>
-
 </body>
 </html>

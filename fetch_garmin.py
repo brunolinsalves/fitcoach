@@ -689,6 +689,108 @@ def extract_weight_data(api, target_date, output_path="garmin_data.json"):
 
     return {"status": "Sem dados de peso registrados no Garmin"}
 
+def _values_by_date(rows):
+    """Map a Garmin '[{calendarDate, values}]' list to {date: values}."""
+    out = {}
+    for row in rows or []:
+        if isinstance(row, dict) and row.get("calendarDate"):
+            out[row["calendarDate"]] = row.get("values") or {}
+    return out
+
+
+def extract_history(api, target_date, days=28):
+    """
+    Daily history for the last `days` days (ending at target_date), using the
+    Garmin range endpoints (one call per metric, not one per day).
+    Returns a list of per-day dicts sorted by date; missing values are None.
+    """
+    end = date.fromisoformat(target_date)
+    start = end - timedelta(days=days - 1)
+    s, e = start.isoformat(), end.isoformat()
+
+    def fetch(label, func):
+        ok, res, err = safe_api_call(func, s, e)
+        if not ok:
+            print(f"  Warning: history '{label}' unavailable: {err}", file=sys.stderr)
+            return None
+        return res
+
+    sleep_rows = _values_by_date(fetch("sleep", api.get_sleep_daily))
+    bb_rows = _values_by_date(fetch("body battery", api.get_daily_body_battery_stats))
+    stress_rows = _values_by_date(fetch("stress", api.get_daily_stress_stats))
+
+    hrv_raw = fetch("hrv", api.get_hrv_data_range) or {}
+    hrv_rows = {
+        h["calendarDate"]: h
+        for h in (hrv_raw.get("hrvSummaries") or [] if isinstance(hrv_raw, dict) else [])
+        if isinstance(h, dict) and h.get("calendarDate")
+    }
+
+    rhr_rows = {}
+    for row in fetch("resting HR", api.get_rhr_daily) or []:
+        if isinstance(row, dict) and row.get("calendarDate"):
+            rhr_rows[row["calendarDate"]] = row.get("value")
+
+    # Several readiness entries per day: keep the morning one (AFTER_WAKEUP_RESET),
+    # which is the score shown in the Morning Report.
+    readiness_rows = {}
+    for row in fetch("training readiness", api.get_training_readiness_range) or []:
+        if not isinstance(row, dict) or not row.get("calendarDate"):
+            continue
+        d = row["calendarDate"]
+        is_morning = row.get("inputContext") == "AFTER_WAKEUP_RESET"
+        if d not in readiness_rows or is_morning:
+            readiness_rows[d] = row
+
+    def to_int(v):
+        return int(round(v)) if isinstance(v, (int, float)) else None
+
+    history = []
+    for i in range(days):
+        d = (start + timedelta(days=i)).isoformat()
+        sl, hrv, rd = sleep_rows.get(d, {}), hrv_rows.get(d, {}), readiness_rows.get(d, {})
+        baseline = hrv.get("baseline") or {}
+        history.append({
+            "date": d,
+            "sleep": {
+                "score": sl.get("sleepScore"),
+                "quality": sl.get("sleepScoreQuality"),
+                "totalSeconds": sl.get("totalSleepTimeInSeconds"),
+                "deepSeconds": sl.get("deepTime"),
+                "lightSeconds": sl.get("lightTime"),
+                "remSeconds": sl.get("remTime"),
+                "awakeSeconds": sl.get("awakeTime"),
+                "needMinutes": sl.get("sleepNeed"),
+                "respiration": sl.get("respiration"),
+                "spO2": sl.get("spO2"),
+            },
+            "hrv": {
+                "lastNightAvg": hrv.get("lastNightAvg"),
+                "weeklyAvg": hrv.get("weeklyAvg"),
+                "balancedLow": baseline.get("balancedLow"),
+                "balancedUpper": baseline.get("balancedUpper"),
+                "status": hrv.get("status"),
+            },
+            "restingHeartRate": to_int(rhr_rows.get(d)),
+            "readiness": {
+                "score": rd.get("score"),
+                "level": rd.get("level"),
+                "sleepFactorPercent": rd.get("sleepScoreFactorPercent"),
+                "hrvFactorPercent": rd.get("hrvFactorPercent"),
+                "acwrFactorPercent": rd.get("acwrFactorPercent"),
+                "recoveryTimeFactorPercent": rd.get("recoveryTimeFactorPercent"),
+                "stressHistoryFactorPercent": rd.get("stressHistoryFactorPercent"),
+                "acuteLoad": rd.get("acuteLoad"),
+            },
+            "bodyBattery": {
+                "low": bb_rows.get(d, {}).get("lowBodyBattery"),
+                "high": bb_rows.get(d, {}).get("highBodyBattery"),
+            },
+            "stressAvg": stress_rows.get(d, {}).get("overallStressLevel"),
+        })
+    return history
+
+
 def main():
     args = parse_arguments()
     target_date = args.date
@@ -754,6 +856,10 @@ def main():
         weight_data["weightKg"] = user_weight_profile_kg
         weight_data["source"] = weight_data.get("source") or "garmin_user_profile"
 
+    history_days = int(os.getenv("HISTORY_DAYS", "28"))
+    print(f"Fetching {history_days}-day history (sleep, HRV, resting HR, readiness)...")
+    history = extract_history(api, target_date, days=history_days)
+
     print("Fetching planned workouts (Runna & Garmin)...")
     planned_workouts = []
     try:
@@ -783,7 +889,8 @@ def main():
             "bodyComposition": weight_data,
             "racePredictions": race_predictions,
             "plannedWorkouts": planned_workouts,
-        }
+        },
+        "history": {"daily": history},
     }
 
     if lactate_threshold:

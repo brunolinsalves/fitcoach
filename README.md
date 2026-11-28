@@ -2,7 +2,7 @@
 
 O **FitCoach** é um assistente pessoal de treinamento e fisiologia esportiva. Ele coleta dados diários de saúde, sono e prontidão do **Garmin Connect** e consolida com o histórico de atividades do **Strava** (incluindo treinos virtuais de plataformas como o MyWhoosh). 
 
-Com base nessas informações, o sistema calcula métricas avançadas de carga de treino (**TRIMP** e **ACWR**), analisa a resposta fisiológica usando a **API do Google Gemini** (com um fallback determinístico local) e gera um **Dashboard interativo em HTML** com o briefing diário e recomendações acionáveis para o seu dia de treino.
+Com base nessas informações, o sistema calcula métricas avançadas de carga de treino (**TRIMP** e **ACWR**), e gera um **dashboard educativo e interativo em HTML** com 28 dias de histórico. A IA (Claude Code ou Google Gemini) explica cada indicador (o que é → o que mede → como é interpretado → como se relaciona com os outros), sempre diferenciando **dado observado × interpretação baseada em referência × limitação do dado**.
 
 ---
 
@@ -14,7 +14,9 @@ Com base nessas informações, o sistema calcula métricas avançadas de carga d
   - **ACWR (Acute:Chronic Workload Ratio)**: Razão entre a carga aguda (fadiga dos últimos 7 dias) e a carga crônica (aptidão dos últimos 28 dias) para prever o risco de lesões.
 - **Deduplicação Inteligente**: Mescla atividades do Garmin e Strava de forma inteligente, evitando duplicar registros de treinos sincronizados em ambas as plataformas.
 - **Interpretação por Inteligência Artificial**: Utiliza o modelo `gemini-4-hydrogen` (com fallback resiliente para `gemini-3.8-flash`, `gemini-3.5-flash` e `gemini-2.5-flash`) para analisar a saúde física, a tendência de carga e sugerir a melhor ação do dia (ex: treino intervalado, rodagem regenerativa ou descanso total).
-- **Dashboard Premium**: Interface moderna em HTML, medidores visuais de ACWR (zonas ideal, cautela e perigo), acompanhamento de VO2 Max, histórico de sono e filtros temporais.
+- **Dashboard educativo**: gráficos de carga (TRIMP, cargas aguda/crônica, ACWR), sono e estágios, VFC com a faixa de base, FC de repouso, prontidão e Body Battery, volume e intensidade, e gráficos de dispersão com as correlações entre treino, sono e recuperação. Filtro de 7/14/28 dias, tabela de dados em cada gráfico e modo claro/escuro.
+- **Referências controladas**: a IA só pode citar fontes do catálogo fixo em `references.py` (artigos científicos e documentação oficial da Garmin). Citações fora do catálogo são descartadas, e interpretações sem referência são removidas automaticamente.
+- **Números determinísticos**: médias, variações e correlações são calculadas pelo código (`dashboard_data.py`), nunca pela IA.
 
 ---
 
@@ -33,10 +35,10 @@ graph TD
     F --> G[dashboard.html & Browser]
 ```
 
-1. **Camada de Coleta (Layer 1a & 1b)**: `fetch_garmin.py` e `fetch_strava.py` buscam dados brutos e salvam em cache local.
-2. **Camada de Cálculo (Layer 1c)**: `calc_training_load.py` calcula o TRIMP e a relação ACWR combinada.
-3. **Camada de Inteligência (Layer 2)**: `interpret_briefing.py` envia o JSON consolidado ao Gemini (ou aplica regras locais se a API Key não estiver disponível) e gera o arquivo `briefing.md`.
-4. **Camada de Visualização (Layer 3)**: `generate_dashboard.py` formata os dados e injeta o briefing gerado em um painel HTML dinâmico (`dashboard.html`), abrindo-o automaticamente no navegador.
+1. **Camada de Coleta (Layer 1a & 1b)**: `fetch_garmin.py` busca o retrato do dia e o histórico diário dos últimos `HISTORY_DAYS` dias (sono, VFC, FC de repouso, prontidão, Body Battery e estresse, usando os endpoints de intervalo da Garmin); `fetch_strava.py` busca as atividades dos últimos 70 dias.
+2. **Camada de Cálculo (Layer 1c)**: `calc_training_load.py` calcula o TRIMP, a relação ACWR combinada e a série diária de carga do período.
+3. **Camada de Inteligência (Layer 2)**: `interpret_briefing.py` envia os dados e as estatísticas (de `dashboard_data.py`), junto com o catálogo de referências, ao Claude ou ao Gemini. Ele valida a resposta e gera o `briefing.json`. Sem IA disponível, o dashboard mostra só os dados observados.
+4. **Camada de Visualização (Layer 3)**: `generate_dashboard.py` preenche o `dashboard_template.html` com os dados e os textos da IA e gera o `dashboard.html`, que é aberto automaticamente no navegador. Os gráficos usam Chart.js via CDN, então é preciso internet para vê-los. No e-mail, os gráficos não aparecem, porque os clientes de e-mail bloqueiam JavaScript.
 
 ---
 
@@ -84,6 +86,7 @@ Abra o `.env` e preencha as variáveis de configuração:
   - Se o Claude falhar, o sistema tenta o Gemini e, por último, as regras locais.
 - `CLAUDE_MODEL`: modelo do Claude Code (`sonnet`, `opus` ou `haiku`; padrão: `sonnet`).
 - `CLAUDE_BIN`: caminho do executável `claude` (opcional; útil no cron, onde o `PATH` é reduzido).
+- `HISTORY_DAYS`: dias de histórico do dashboard (padrão: `28`).
 - `GEMINI_API_KEY`: Sua chave de API da Google AI Studio. Se nenhum provedor de IA funcionar, o sistema usará um algoritmo heurístico determinístico local para gerar as recomendações diárias.
 
 ### 3. Integração com o Strava (Opcional)

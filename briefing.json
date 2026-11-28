@@ -1,0 +1,315 @@
+{
+  "resumo": "Em 28 dias (01–28/11/2026), o sono médio foi de 6,98 h (mín. 5,2 h; máx. 9,37 h) e a pontuação média de sono foi 77,39. A VFC noturna média foi 52,79 ms, mas a média dos últimos 7 dias (49,86 ms) ficou abaixo da dos dias anteriores (53,76 ms), e o status da Garmin passou a UNBALANCED em 27 e 28/11. A FC de repouso subiu de 48,71 bpm (dias anteriores) para 51,43 bpm (últimos 7 dias), e a prontidão caiu de 74,57 para 62,57. O volume semanal de treino foi de 4, 7, 5 e 2 sessões, com TRIMP semanal de 32,9, 164,7, 123,7 e 99,4.",
+  "indicadores": {
+    "carga": {
+      "o_que_e": "Carga de treinamento é uma forma de quantificar o esforço total do treino. O TRIMP é uma pontuação baseada na duração e na intensidade (frequência cardíaca) de cada sessão. A carga aguda resume o que você treinou na última semana, a carga crônica resume as últimas semanas, e o ACWR é a razão entre as duas.",
+      "o_que_mede": "O TRIMP diário estima a carga interna (resposta do corpo ao treino). Neste painel, a carga aguda é uma média móvel exponencial (EWMA) de 7 dias e a carga crônica é uma EWMA de 28 dias; o ACWR é aguda dividida por crônica. A Garmin tem seu próprio cálculo de carga aguda, baseado em EPOC, e um status de treino.",
+      "como_interpretar": "Carga aguda acima da crônica indica que a semana recente foi mais pesada do que o seu hábito; abaixo, mais leve. A literatura associa aumentos rápidos de carga (ACWR alto) a maior risco de lesão, e o cálculo por EWMA é uma das formas propostas de obter essa razão. Porém, o ACWR tem limitações conceituais e estatísticas importantes e não deve ser usado como previsão individual de lesão. O status de treino da Garmin (por exemplo, Productive) combina carga e tendência de VO2máx.",
+      "relacoes": "A carga alimenta a prontidão da Garmin (carga aguda é um dos fatores) e tende a influenciar VFC, FC de repouso e sono no dia seguinte, embora a relação varie de pessoa para pessoa.",
+      "refs": [
+        "banister_1975",
+        "williams_2017",
+        "gabbett_2016",
+        "impellizzeri_2020",
+        "garmin_training_load",
+        "garmin_training_load_faq",
+        "garmin_training_status"
+      ],
+      "observado": [
+        "TRIMP diário: média de 15,03 no período (máx. 55,2; mín. 0,0; desvio-padrão 21,07).",
+        "Média do TRIMP nos últimos 7 dias: 14,2, contra 15,3 nos dias anteriores.",
+        "Carga aguda EWMA: último valor 12,5 (máx. 34,9; mín. 9,7). Carga crônica EWMA: último valor 17,1 (máx. 26,0).",
+        "ACWR: último valor 0,73; média do período 0,91; mín. 0,52; máx. 1,34.",
+        "Garmin (corrida): status de treino PRODUCTIVE, carga aguda 213, carga crônica 237, ACWR 0,8 (OPTIMAL).",
+        "Os cálculos combinados do sistema indicam ACWR 0,8, EWMA aguda 12,4 e crônica 15,7."
+      ],
+      "interpretacao": [
+        {
+          "texto": "Com ACWR de 0,73 no último dia, a carga recente está abaixo da carga habitual das últimas semanas; ao longo do período o ACWR ficou em geral perto de 1 (média 0,91), com um pico de 1,34 em 01/11.",
+          "refs": [
+            "williams_2017",
+            "gabbett_2016"
+          ]
+        },
+        {
+          "texto": "O status PRODUCTIVE da Garmin indica, segundo a referência do fabricante, que a combinação de carga e tendência de condicionamento está sendo favorável.",
+          "refs": [
+            "garmin_training_status"
+          ]
+        }
+      ],
+      "limitacoes": [
+        "O ACWR tem limitações conceituais e estatísticas e não deve ser usado isoladamente como preditor de lesão.",
+        "O TRIMP de força foi ignorado (0,0) e o do ciclismo vem de potência (Strava), então a carga total pode estar subestimada ou não ser comparável entre modalidades; o painel indica que o ciclismo do Strava não entra no cálculo da Garmin (stravaCyclingIncluded: false).",
+        "Os valores do sistema (EWMA) e da Garmin (carga aguda 213, crônica 237) usam escalas diferentes e não devem ser comparados diretamente.",
+        "Os dados de 01/11 refletem o início da série, em que a EWMA ainda se estabiliza."
+      ]
+    },
+    "sono": {
+      "o_que_e": "O sono é o período de descanso noturno em que o corpo se recupera. O relógio estima a duração, os estágios (leve, profundo, REM e despertares) e resume tudo em uma pontuação de 0 a 100.",
+      "o_que_mede": "O Forerunner usa sensor de movimento e frequência cardíaca para estimar quando você dormiu e em qual estágio estava. A pontuação de sono da Garmin considera duração, qualidade e recuperação.",
+      "como_interpretar": "O consenso para adultos é dormir regularmente 7 horas ou mais por noite. Pontuações mais altas indicam noites melhores segundo o algoritmo da Garmin. Relógios detectam bem sono versus vigília, mas são menos precisos na classificação dos estágios, então os valores de sono profundo e REM devem ser vistos como estimativas e tendências, não como medidas exatas.",
+      "relacoes": "Sono insuficiente está associado a pior recuperação e desempenho em atletas. Na Garmin, o sono entra no cálculo da prontidão e do Body Battery.",
+      "refs": [
+        "watson_2015",
+        "garmin_sleep_score",
+        "dezambotti_2019",
+        "fullagar_2015",
+        "ohayon_2017",
+        "ohayon_2004"
+      ],
+      "observado": [
+        "Duração média do sono: 6,98 h (desvio-padrão 1,06; mín. 5,2 h; máx. 9,37 h); últimos 7 dias: 6,94 h contra 6,99 h nos dias anteriores.",
+        "Pontuação de sono: média 77,39; últimos 7 dias 74,43 contra 78,38 nos dias anteriores (diferença de −3,95).",
+        "Sono profundo: média 1,3 h; últimos 7 dias 1,11 h contra 1,37 h antes (−0,26 h).",
+        "Sono REM: média 1,11 h; últimos 7 dias 1,0 h contra 1,15 h antes (−0,15 h).",
+        "Última noite (28/11): 7,75 h, pontuação 80; REM 12% (faixa ideal da Garmin 21–31%) e profundo 14% (faixa ideal 16–33%), ambos classificados como FAIR."
+      ],
+      "interpretacao": [
+        {
+          "texto": "A média do período (6,98 h) está ligeiramente abaixo de 7 h, o mínimo recomendado para adultos, e a necessidade de sono estimada pela Garmin ficou em torno de 7,5 a 8,7 h nos dias registrados.",
+          "refs": [
+            "watson_2015"
+          ]
+        },
+        {
+          "texto": "A queda de 3,95 pontos na pontuação nos últimos 7 dias, com menos sono profundo e REM, sugere noites um pouco piores na semana mais recente, mas a duração média foi praticamente igual.",
+          "refs": [
+            "garmin_sleep_score"
+          ]
+        }
+      ],
+      "limitacoes": [
+        "A classificação de estágios por relógio tem precisão limitada; as diferenças de 0,15 a 0,26 h entre períodos são pequenas e podem estar dentro do erro do sensor.",
+        "A pontuação da Garmin é um índice proprietário, não um diagnóstico de qualidade do sono.",
+        "Em 26/11 houve 1,72 h acordado, o que reduziu a pontuação (64) apesar de 7,53 h na cama."
+      ]
+    },
+    "vfc": {
+      "o_que_e": "A variabilidade da frequência cardíaca (VFC/HRV) é a variação de tempo entre batimentos consecutivos. Ela reflete a modulação do sistema nervoso autônomo sobre o coração.",
+      "o_que_mede": "O relógio mede a VFC durante a noite e informa o valor noturno (em ms), a média de 7 dias e compara essa média com a sua faixa de base pessoal, construída ao longo de cerca de 3 semanas. O status (Balanced, Unbalanced, Low, Poor) resulta dessa comparação.",
+      "como_interpretar": "Os valores absolutos variam muito entre pessoas, então o importante é comparar com a própria base. Médias de 7 dias ajudam a reduzir o ruído da variação diária. Quando a média de 7 dias sai da faixa de base, a Garmin muda o status para Unbalanced ou pior.",
+      "relacoes": "A VFC entra no cálculo da prontidão e do Body Battery. Costuma se mover em direção oposta à FC de repouso e pode ser afetada por carga de treino, sono e estresse.",
+      "refs": [
+        "taskforce_1996",
+        "shaffer_2017",
+        "plews_2013",
+        "garmin_hrv_status",
+        "garmin_fr265_hrv",
+        "garmin_training_readiness",
+        "garmin_body_battery"
+      ],
+      "observado": [
+        "VFC noturna: média 52,79 ms (mín. 45; máx. 62; desvio-padrão 4,36); último valor 50 ms.",
+        "Média dos últimos 7 dias: 49,86 ms contra 53,76 ms nos dias anteriores (−3,9).",
+        "Status Balanced até 26/11; UNBALANCED em 27 e 28/11, com média semanal de 50 ms e faixa de base de 51 a 60 ms (retrato de 28/11).",
+        "O pico da VFC noturna nos 5 minutos de maior valor na última noite foi 73 ms."
+      ],
+      "interpretacao": [
+        {
+          "texto": "A média semanal (50 ms) ficou abaixo do limite inferior da faixa de base (51 ms), e é isso que define o status Unbalanced no Forerunner 265.",
+          "refs": [
+            "garmin_fr265_hrv",
+            "garmin_hrv_status"
+          ]
+        },
+        {
+          "texto": "Uma queda de poucos ms na média de 7 dias é um sinal que merece acompanhamento ao longo dos próximos dias, em vez de uma conclusão a partir de um único valor.",
+          "refs": [
+            "plews_2013"
+          ]
+        }
+      ],
+      "limitacoes": [
+        "A faixa de base tem apenas cerca de 3 semanas de histórico e se ajusta ao longo do tempo.",
+        "A diferença para a faixa é de apenas 1 ms na média semanal; essa margem é pequena frente à variação diária (desvio-padrão 4,36 ms).",
+        "A VFC não indica por si só a causa da queda (treino, sono, estresse ou outros fatores)."
+      ]
+    },
+    "fc_repouso": {
+      "o_que_e": "A frequência cardíaca de repouso (FCR) é quantos batimentos por minuto o coração dá quando você está em repouso.",
+      "o_que_mede": "O relógio estima a FCR a partir da frequência cardíaca medida em períodos de repouso, principalmente durante o sono.",
+      "como_interpretar": "Valores mais baixos costumam acompanhar maior condicionamento aeróbico, e aumentos podem acompanhar fadiga, estresse ou doença. Porém, como marcador de overreaching, a FCR mostra alterações pequenas e inconsistentes, por isso deve ser lida junto com outros indicadores e no contexto.",
+      "relacoes": "A FCR tende a se mover em sentido oposto ao da VFC e é um dos sinais que acompanham a recuperação ao lado de sono e carga.",
+      "refs": [
+        "buchheit_2014",
+        "bosquet_2008"
+      ],
+      "observado": [
+        "FCR média do período: 49,39 bpm (mín. 45; máx. 54; desvio-padrão 2,15); último valor 54 bpm.",
+        "Últimos 7 dias: 51,43 bpm contra 48,71 bpm nos dias anteriores (+2,72).",
+        "Valor registrado pela Garmin em 28/11: 54 bpm, com média de 7 dias de 51 bpm.",
+        "Correlação FC de repouso × VFC da noite: r = −0,78 (n = 28)."
+      ],
+      "interpretacao": [
+        {
+          "texto": "A FCR mais alta nos últimos dias, junto com VFC mais baixa, é um padrão coerente com recuperação menos completa, mas a FCR isolada é um marcador pouco consistente.",
+          "refs": [
+            "bosquet_2008",
+            "buchheit_2014"
+          ]
+        }
+      ],
+      "limitacoes": [
+        "A variação de cerca de 3 bpm está próxima do desvio-padrão do período (2,15 bpm) e não prova fadiga.",
+        "A correlação é de associação, não de causa."
+      ]
+    },
+    "prontidao": {
+      "o_que_e": "A prontidão (Training Readiness) é uma nota de 0 a 100 que indica o quanto o corpo parece pronto para treinar. O Body Battery é um indicador de energia disponível ao longo do dia (de 5 a 100).",
+      "o_que_mede": "A Training Readiness combina sono, histórico de sono, tempo de recuperação, VFC, carga aguda e estresse. O Body Battery usa VFC, estresse, sono e atividade para estimar o quanto você carrega e gasta de energia.",
+      "como_interpretar": "Notas mais altas sugerem melhor disposição para treinar; faixas mais baixas sugerem priorizar descanso ou treino leve, segundo a Garmin. São índices proprietários que resumem outros indicadores, devem ser lidos como orientação geral, não como medida fisiológica direta.",
+      "relacoes": "A prontidão resume sono, VFC, carga e estresse, então se movimenta junto com esses indicadores. O Body Battery também depende do sono e da VFC.",
+      "refs": [
+        "garmin_training_readiness",
+        "garmin_body_battery"
+      ],
+      "observado": [
+        "Prontidão: média 71,57 (mín. 28; máx. 97); último valor 49 (nível LOW).",
+        "Últimos 7 dias: 62,57 contra 74,57 nos dias anteriores (−12,0).",
+        "Body Battery máximo: média 82,39; últimos 7 dias 72,29 contra 85,76 antes (−13,47); último valor 66.",
+        "Estresse médio: últimos 7 dias 27,71 contra 24,19 antes (+3,52).",
+        "Retrato de 28/11: prontidão 49 (LOW), feedback LISTEN_TO_YOUR_BODY, com motivo LOW_HRV_UNBALANCED, e tempo de recuperação de 1 h.",
+        "Correlações: horas de sono × prontidão r = 0,19 (n = 28); VFC × prontidão r = 0,41 (n = 28); carga aguda × prontidão r = −0,35 (n = 28)."
+      ],
+      "interpretacao": [
+        {
+          "texto": "A queda da prontidão e do Body Battery máximo, junto com mais estresse nos últimos 7 dias, acompanha a VFC mais baixa; a própria Garmin aponta a VFC Unbalanced como motivo da prontidão baixa em 28/11.",
+          "refs": [
+            "garmin_training_readiness",
+            "garmin_body_battery"
+          ]
+        }
+      ],
+      "limitacoes": [
+        "Os cálculos internos da Garmin não são públicos e os componentes individuais não vieram nos dados (components: null).",
+        "A correlação sono × prontidão (r = 0,19) é fraca; as demais são moderadas e baseadas em apenas 28 dias, portanto incertas.",
+        "Correlação não indica causa."
+      ]
+    },
+    "volume_intensidade": {
+      "o_que_e": "Volume é quanto você treina (sessões, minutos, quilômetros); intensidade é o quão forte você treina. Juntos, descrevem a dose de treino.",
+      "o_que_mede": "O sistema soma sessões, minutos, km e TRIMP por semana. A intensidade aparece como %FCmáx média da sessão (FCmáx 189 bpm), TRIMP por minuto e efeito de treino aeróbico/anaeróbico da Garmin. O foco de carga (loadBalance) mostra como a carga se distribui entre aeróbico baixo, aeróbico alto e anaeróbico.",
+      "como_interpretar": "Em treino de resistência, a literatura descreve que a maior parte do volume costuma ficar em baixa intensidade, com uma parcela menor em intensidade alta. O foco de carga da Garmin compara cada categoria com uma faixa-alvo.",
+      "relacoes": "Volume e intensidade determinam a carga (TRIMP, aguda e crônica) e, por consequência, podem influenciar a VFC, a FC de repouso e a prontidão nos dias seguintes.",
+      "refs": [
+        "seiler_2010",
+        "garmin_training_load",
+        "banister_1975"
+      ],
+      "observado": [
+        "Semana 01–07/11: 4 sessões, 53 min, 4,2 km, TRIMP 32,9.",
+        "Semana 08–14/11: 7 sessões, 187 min, 54,0 km, TRIMP 164,7.",
+        "Semana 15–21/11: 5 sessões, 144 min, 48,8 km, TRIMP 123,7.",
+        "Semana 22–28/11: 2 sessões, 72 min, 11,1 km, TRIMP 99,4.",
+        "Corridas com maior intensidade: 08/11 (93% da FCmáx, TRIMP/min 1,99, efeito aeróbico 3,9) e 21/11 (85%, TRIMP/min 1,45, efeito anaeróbico 1,1); corridas leves/longas de 72 a 79% da FCmáx (TRIMP/min de 0,82 a 1,13).",
+        "Foco de carga: aeróbico baixo 332,9 (alvo 199–527), aeróbico alto 450,2 (alvo 400–728), anaeróbico 11,8 (alvo 109–327); feedback ANAEROBIC_SHORTAGE."
+      ],
+      "interpretacao": [
+        {
+          "texto": "O foco de carga mostra aeróbico baixo e alto dentro das faixas-alvo e anaeróbico abaixo da faixa, o que a Garmin classifica como falta de estímulo anaeróbico.",
+          "refs": [
+            "garmin_training_load"
+          ]
+        },
+        {
+          "texto": "O volume subiu da 1ª para a 2ª semana (de 53 para 187 min) e depois diminuiu, enquanto o TRIMP semanal caiu menos nas últimas semanas do que o tempo, indicando sessões mais intensas por minuto.",
+          "refs": [
+            "banister_1975"
+          ]
+        }
+      ],
+      "limitacoes": [
+        "As sessões de força são curtas (6 a 10 min) e têm TRIMP 0,0 (método ignorado), então não entram na carga.",
+        "A semana de 22–28/11 está com dados parciais de acordo com o painel (2 sessões) e não deve ser comparada diretamente às anteriores.",
+        "O TRIMP do ciclismo foi estimado por potência, enquanto o da corrida usa frequência cardíaca; as escalas podem não ser equivalentes.",
+        "Não é possível dizer, apenas com esses dados, qual deveria ser a distribuição ideal de intensidade para você."
+      ]
+    }
+  },
+  "relacoes": [
+    {
+      "titulo": "Carga do dia × prontidão do dia seguinte",
+      "observado": "TRIMP do dia × prontidão na manhã seguinte: r = −0,56 (n = 27). Carga aguda × prontidão: r = −0,35 (n = 28).",
+      "interpretacao": "Dias com mais carga tendem a ser seguidos por prontidão menor, o que é coerente com o fato de a carga aguda ser um dos fatores da prontidão da Garmin. É a relação mais forte entre treino e recuperação neste período, mas ainda moderada.",
+      "refs": [
+        "garmin_training_readiness",
+        "halson_2014"
+      ],
+      "limitacao": "Correlação não indica causa; são apenas 27 pares em um mês, e a prontidão também depende de sono, VFC e estresse."
+    },
+    {
+      "titulo": "Carga do dia × VFC da noite seguinte",
+      "observado": "TRIMP do dia × VFC da noite seguinte: r = −0,37 (n = 27).",
+      "interpretacao": "A associação negativa sugere uma tendência de VFC menor após dias de treino mais pesado, o que é um padrão descrito na literatura de monitoramento. Contudo, a força da relação é moderada a fraca.",
+      "refs": [
+        "plews_2013",
+        "halson_2014"
+      ],
+      "limitacao": "Relação moderada a fraca, com n = 27 e muita variação diária da VFC (desvio-padrão 4,36 ms); não prova causa."
+    },
+    {
+      "titulo": "FC de repouso × VFC",
+      "observado": "FC de repouso × VFC da noite: r = −0,78 (n = 28).",
+      "interpretacao": "É a relação mais forte dos dados: quando a VFC é mais baixa, a FC de repouso tende a ser mais alta, e vice-versa. Os dois indicadores parecem refletir o mesmo estado de recuperação neste período.",
+      "refs": [
+        "buchheit_2014"
+      ],
+      "limitacao": "Os dois sinais podem ser medidos na mesma noite e não são totalmente independentes; correlação não indica causa."
+    },
+    {
+      "titulo": "Sono e VFC × prontidão",
+      "observado": "Horas de sono × prontidão: r = 0,19 (n = 28); VFC × prontidão: r = 0,41 (n = 28).",
+      "interpretacao": "A VFC teve associação moderada com a prontidão, enquanto as horas de sono, isoladamente, tiveram relação fraca e incerta. A prontidão da Garmin também considera qualidade e histórico de sono, e não apenas as horas.",
+      "refs": [
+        "garmin_training_readiness",
+        "fullagar_2015"
+      ],
+      "limitacao": "Com |r| < 0,3 para o sono, a relação é fraca/incerta; ambas baseadas em n = 28 e sem prova de causa."
+    }
+  ],
+  "padroes": [
+    {
+      "titulo": "Sinais de recuperação piorando na última semana",
+      "observado": "Últimos 7 dias vs. anteriores: VFC 49,86 vs. 53,76 ms; FC de repouso 51,43 vs. 48,71 bpm; prontidão 62,57 vs. 74,57; Body Battery máx. 72,29 vs. 85,76; estresse 27,71 vs. 24,19.",
+      "interpretacao": "Vários indicadores se moveram na mesma direção (menos recuperação), e a VFC saiu da faixa de base em 27 e 28/11. A leitura em conjunto é mais robusta do que a de qualquer marcador isolado.",
+      "refs": [
+        "meeusen_2013",
+        "buchheit_2014"
+      ],
+      "limitacao": "Não existe um marcador único que defina fadiga ou overreaching, e as diferenças são pequenas frente à variação diária."
+    },
+    {
+      "titulo": "Carga recente menor, mas com sinais de recuperação mais baixos",
+      "observado": "Carga aguda EWMA caiu de 19,28 (dias anteriores) para 16,89 (últimos 7 dias); ACWR médio 0,9 contra 0,91; TRIMP semanal de 164,7 (08–14/11) para 99,4 (22–28/11).",
+      "interpretacao": "A carga mais baixa na última semana não acompanhou melhora nos indicadores de recuperação, o que indica que outros fatores (sono, estresse, treinos anteriores) podem estar contribuindo.",
+      "refs": [
+        "halson_2014"
+      ],
+      "limitacao": "Os dados não permitem identificar a causa; a carga das semanas anteriores e o estresse podem ter efeito atrasado."
+    },
+    {
+      "titulo": "Sono com menos profundo e REM",
+      "observado": "Sono profundo: 1,11 h vs. 1,37 h; REM: 1,0 h vs. 1,15 h; pontuação 74,43 vs. 78,38; duração praticamente estável (6,94 vs. 6,99 h).",
+      "interpretacao": "A duração do sono se manteve, mas a pontuação e as estimativas de estágios caíram na última semana.",
+      "refs": [
+        "garmin_sleep_score",
+        "dezambotti_2019"
+      ],
+      "limitacao": "A classificação de estágios por relógio é imprecisa; diferenças pequenas devem ser vistas com cautela."
+    },
+    {
+      "titulo": "Pico de volume na segunda semana e dias de maior intensidade",
+      "observado": "Semana de 08–14/11: 7 sessões, 187 min, 54,0 km, TRIMP 164,7; corrida de 08/11 a 93% da FCmáx (TRIMP 55,2); semana de 22–28/11: 2 sessões e TRIMP 99,4.",
+      "interpretacao": "O maior volume e a sessão mais intensa do período ocorreram em 08–14/11; na última semana houve menos sessões, porém com intensidade média alta (84% da FCmáx).",
+      "refs": [
+        "seiler_2010"
+      ],
+      "limitacao": "A semana mais recente tem apenas 2 sessões, então a comparação é limitada."
+    }
+  ],
+  "validacao": {
+    "refs_descartadas": [],
+    "interpretacoes_removidas": 0
+  }
+}

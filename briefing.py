@@ -222,7 +222,7 @@ def main():
     dashboard_cmd = [
         python_exe, str(project_dir / "generate_dashboard.py"),
         "--garmin-data", output_path,
-        "--briefing", str(project_dir / "briefing.md"),
+        "--briefing", str(project_dir / "briefing.json"),
         "--output", str(project_dir / "dashboard.html")
     ]
     run_step("[Layer 3] Generating HTML Dashboard...", dashboard_cmd, project_dir)

@@ -462,6 +462,34 @@ def calc_ewma_acwr(daily_loads: dict[str, float], target_date: str) -> dict:
     }
 
 
+def calc_load_series(daily_loads: dict[str, float], target_date: str, days: int = 28, warmup_days: int = 42) -> list[dict]:
+    """
+    Daily series (last `days` days ending at target_date) of TRIMP, acute and
+    chronic EWMA and ACWR, using the same EWMA as calc_ewma_acwr. The EWMA is
+    warmed up over `warmup_days` before the window starts.
+    """
+    target = date.fromisoformat(target_date)
+    window_start = target - timedelta(days=days - 1)
+    current = window_start - timedelta(days=warmup_days)
+    acute_ewma = chronic_ewma = 0.0
+    series = []
+    while current <= target:
+        day_str = current.isoformat()
+        load = daily_loads.get(day_str, 0.0)
+        acute_ewma = load * LAMBDA_ACUTE + acute_ewma * (1 - LAMBDA_ACUTE)
+        chronic_ewma = load * LAMBDA_CHRONIC + chronic_ewma * (1 - LAMBDA_CHRONIC)
+        if current >= window_start:
+            series.append({
+                "date": day_str,
+                "trimp": round(load, 1),
+                "acuteEWMA": round(acute_ewma, 1),
+                "chronicEWMA": round(chronic_ewma, 1),
+                "acwr": round(acute_ewma / chronic_ewma, 2) if chronic_ewma > 0 else None,
+            })
+        current += timedelta(days=1)
+    return series
+
+
 # ---------------------------------------------------------------------------
 # Garmin activity fetching (from Garmin API via existing session)
 # ---------------------------------------------------------------------------
@@ -524,7 +552,7 @@ def parse_arguments():
     parser.add_argument("--garmin-data", type=str, default="garmin_data.json", help="Path to garmin_data.json")
     parser.add_argument("--strava-data", type=str, default="strava_activities.json", help="Path to strava_activities.json")
     parser.add_argument("--date", type=str, default=date.today().isoformat(), help="Target date for ACWR (YYYY-MM-DD)")
-    parser.add_argument("--days", type=int, default=42, help="Days of history for ACWR calculation")
+    parser.add_argument("--days", type=int, default=70, help="Days of activity history (ACWR + 28-day load series warm-up)")
     return parser.parse_args()
 
 
@@ -675,7 +703,35 @@ def main():
         }
         
         garmin_report["metrics"]["trainingStatus"] = ts
-        
+
+        # 28-day history: daily load series + every activity in the window
+        history_days = int(os.getenv("HISTORY_DAYS", "28"))
+        hist_start = target - timedelta(days=history_days - 1)
+        hist_activities = []
+        for act in all_activities:
+            t = parse_activity_time(act)
+            if not t or not (hist_start <= t.date() <= target):
+                continue
+            hist_activities.append({
+                "date": t.strftime("%Y-%m-%d"),
+                "name": act.get("name", "?"),
+                "sport": act.get("sport_type") or act.get("type", "?"),
+                "duration_min": round((act.get("moving_time_seconds") or 0) / 60, 1),
+                "distance_km": round((act.get("distance_meters") or 0) / 1000, 2),
+                "avg_hr": act.get("average_heartrate"),
+                "max_hr": act.get("max_heartrate"),
+                "avg_watts": act.get("weighted_average_watts") or act.get("average_watts"),
+                "trimp": act["trimp"],
+                "method": act["trimp_method"],
+                "aerobic_training_effect": act.get("aerobic_training_effect"),
+                "anaerobic_training_effect": act.get("anaerobic_training_effect"),
+                "source": act.get("source", "?"),
+            })
+        hist_activities.sort(key=lambda x: x["date"])
+        history = garmin_report.setdefault("history", {})
+        history["load"] = calc_load_series(daily_loads, args.date, days=history_days)
+        history["activities"] = hist_activities
+
         # Fallback for race predictions only if Garmin did not provide them
         race_preds = garmin_report["metrics"].get("racePredictions", {})
         if "5k" not in race_preds or not race_preds.get("5k", {}).get("seconds"):

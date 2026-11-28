@@ -22,452 +22,199 @@ except ImportError:
 # Load environment variables
 load_dotenv()
 
-VO2_TABLE_MEN = {
-    "20-29": {"Satisfatório": 41.7, "Bom": 45.4, "Excelente": 51.1, "Superior": 55.4},
-    "30-39": {"Satisfatório": 40.5, "Bom": 44.0, "Excelente": 48.3, "Superior": 54.0},
-    "40-49": {"Satisfatório": 38.5, "Bom": 42.4, "Excelente": 46.4, "Superior": 52.5},
-    "50-59": {"Satisfatório": 35.6, "Bom": 39.2, "Excelente": 43.4, "Superior": 48.9},
-    "60-69": {"Satisfatório": 32.3, "Bom": 35.5, "Excelente": 39.5, "Superior": 45.7},
-    "70-79": {"Satisfatório": 29.4, "Bom": 32.3, "Excelente": 36.7, "Superior": 42.1},
-}
 
-VO2_TABLE_WOMEN = {
-    "20-29": {"Satisfatório": 36.1, "Bom": 39.5, "Excelente": 43.9, "Superior": 49.6},
-    "30-39": {"Satisfatório": 34.4, "Bom": 37.8, "Excelente": 42.4, "Superior": 47.4},
-    "40-49": {"Satisfatório": 33.0, "Bom": 36.3, "Excelente": 39.7, "Superior": 45.3},
-    "50-59": {"Satisfatório": 30.1, "Bom": 33.0, "Excelente": 36.7, "Superior": 41.1},
-    "60-69": {"Satisfatório": 27.5, "Bom": 30.0, "Excelente": 33.0, "Superior": 37.8},
-    "70-79": {"Satisfatório": 25.9, "Bom": 28.1, "Excelente": 30.9, "Superior": 36.7},
-}
+INDICATOR_IDS = ["carga", "sono", "vfc", "fc_repouso", "prontidao", "volume_intensidade"]
 
-def classify_vo2max(vo2: float, sex: str, age: int):
-    table = VO2_TABLE_WOMEN if sex == 'F' else VO2_TABLE_MEN
-    if age < 20:
-        age_group = "20-29"
-    elif age > 79:
-        age_group = "70-79"
-    else:
-        tens = int(age // 10)
-        age_group = f"{tens}0-{tens}9"
-        
-    thresholds = table[age_group]
-    if vo2 < thresholds["Satisfatório"]:
-        return "Fraco", "🔴"
-    elif vo2 < thresholds["Bom"]:
-        return "Satisfatório", "🟡"
-    elif vo2 < thresholds["Excelente"]:
-        return "Bom", "🟢"
-    elif vo2 < thresholds["Superior"]:
-        return "Excelente", "🟢"
-    else:
-        return "Superior", "🟢"
+OUTPUT_SCHEMA = """{
+  "resumo": "2 a 4 frases com os dados observados mais relevantes do período (somente fatos dos dados).",
+  "indicadores": {
+    "<id>": {
+      "o_que_e": "explicação simples do conceito",
+      "o_que_mede": "o que o indicador mede e como o relógio/sistema obtém o valor",
+      "como_interpretar": "como o indicador é interpretado segundo as referências",
+      "relacoes": "como se relaciona com os outros indicadores",
+      "refs": ["ids do catálogo que sustentam os 4 textos acima"],
+      "observado": ["frases curtas com DADOS OBSERVADOS, citando números exatos do JSON"],
+      "interpretacao": [{"texto": "interpretação dos dados à luz de uma referência", "refs": ["id"]}],
+      "limitacoes": ["limitações do dado ou da métrica"]
+    }
+  },
+  "relacoes": [
+    {"titulo": "...", "observado": "...", "interpretacao": "...", "refs": ["id"], "limitacao": "..."}
+  ],
+  "padroes": [
+    {"titulo": "...", "observado": "...", "interpretacao": "...", "refs": ["id"], "limitacao": "..."}
+  ]
+}"""
+
+
+def _snapshot(data):
+    """Today's Garmin snapshot, without bulky/duplicated fields."""
+    m = json.loads(json.dumps(data.get("metrics") or {}))
+    ts = m.get("trainingStatus") or {}
+    ts.pop("recentActivities", None)
+    (m.get("bodyBattery") or {}).pop("events", None)
+    m.pop("plannedWorkouts", None)
+    return m
+
 
 def get_briefing_prompt(data):
-    """Construct a clean, detailed prompt containing the Garmin data for Gemini."""
-    metadata = data.get("metadata", {})
-    metrics = data.get("metrics", {})
-    
-    raw_date = metadata.get('date', '')
-    formatted_date = raw_date
-    if '-' in raw_date:
-        y, m, d = raw_date.split('-')
-        formatted_date = f"{d}/{m}/{y}"
-        
-    # Calculate age and sex for Gemini prompt
-    gender_raw = metadata.get("gender")
-    sex_str = "Masculino" if gender_raw == "MALE" else ("Feminino" if gender_raw == "FEMALE" else "Masculino")
-    
-    birth_date_str = metadata.get("birthDate")
-    age = 39 # default fallback
-    if birth_date_str:
-        try:
-            from datetime import date as dt_date
-            birth_date_obj = dt_date.fromisoformat(birth_date_str)
-            ref_date = dt_date.fromisoformat(raw_date) if raw_date else dt_date.today()
-            age = ref_date.year - birth_date_obj.year - ((ref_date.month, ref_date.day) < (birth_date_obj.month, birth_date_obj.day))
-        except Exception:
-            pass
-    fitness_age_obj = metrics.get("fitnessAge", {})
-    fitness_age = fitness_age_obj.get("fitnessAge") if isinstance(fitness_age_obj, dict) else (metrics.get("trainingStatus", {}).get("fitnessAge") or age)
+    from dashboard_data import build_context
+    from references import catalog_for_prompt
 
-    # Get the age ranges for prompt description
-    men_range = VO2_TABLE_MEN.get(
-        "20-29" if age < 20 else ("70-79" if age > 79 else f"{int(age // 10)}0-{int(age // 10)}9")
-    )
-    women_range = VO2_TABLE_WOMEN.get(
-        "20-29" if age < 20 else ("70-79" if age > 79 else f"{int(age // 10)}0-{int(age // 10)}9")
-    )
-    
-    ref_dt = None
-    day_of_week_str = ""
-    is_weekend = False
-    if raw_date:
-        try:
-            from datetime import date as dt_date
-            ref_dt = dt_date.fromisoformat(raw_date)
-            weekdays_pt = ["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo"]
-            day_of_week_str = weekdays_pt[ref_dt.weekday()]
-            is_weekend = ref_dt.weekday() >= 5
-        except Exception:
-            pass
+    ctx = build_context(data)
+    payload = {
+        "perfil": {
+            "sexo": (data.get("metadata") or {}).get("gender"),
+            "data_nascimento": (data.get("metadata") or {}).get("birthDate"),
+            "parametros_carga": (data.get("metrics") or {}).get("trainingStatus", {}).get("loadCalculationParams"),
+        },
+        "periodo": ctx["periodo"],
+        "metricas_sem_dados_no_periodo": ctx["missing"],
+        "estatisticas_observadas": ctx["stats"],
+        "relacoes_observadas_correlacao_pearson": ctx["relations"],
+        "volume_por_semana": ctx["weekly"],
+        "atividades_periodo": ctx["activities"],
+        "serie_diaria": ctx["rows"],
+        "retrato_do_dia_garmin": _snapshot(data),
+    }
 
-    # Check for planned workouts in metrics or fetch live if missing
-    planned_workouts = metrics.get("plannedWorkouts")
-    if planned_workouts is None:
-        try:
-            from garmin_calendar import fetch_planned_workouts_for_date
-            planned_workouts = fetch_planned_workouts_for_date(raw_date)
-        except Exception:
-            planned_workouts = []
+    return f"""Analise meus dados de treino, sono e recuperação abaixo e produza o CONTEÚDO EDUCATIVO de um dashboard visual e interativo. Os gráficos já são gerados pelo sistema a partir dos mesmos dados; você escreve apenas os textos.
 
-    planned_info_text = ""
-    if planned_workouts:
-        pw_list = []
-        for pw in planned_workouts:
-            pw_list.append(f"- Título: {pw.get('title')}\n  Origem: {pw.get('origin', 'RUNNA Plan')}\n  Modalidade: {pw.get('sport')}\n  Descrição/Detalhes: {pw.get('description')}")
-        planned_info_text = "\n".join(pw_list)
-    else:
-        planned_info_text = f"Nenhum treino de corrida agendado no calendário RUNNA para esta data ({day_of_week_str})."
+Quero usar a IA para entender melhor meus próprios dados e aprender a interpretar os indicadores do meu relógio (Garmin Forerunner 265, com atividades do Strava).
 
-    cycling_ftp = 178
-    try:
-        cycling_ftp = int(os.getenv("CYCLING_FTP", "178"))
-    except Exception:
-        pass
-    ts_params = metrics.get("trainingStatus", {}).get("loadCalculationParams", {})
-    if ts_params and ts_params.get("cyclingFTP"):
-        cycling_ftp = ts_params.get("cyclingFTP")
+O dashboard mostra:
+* carga de treinamento e evolução ao longo do tempo;
+* sono e sua tendência;
+* HRV/VFC e frequência cardíaca de repouso;
+* recuperação/readiness;
+* volume e intensidade dos treinos;
+* relação entre treino, sono e recuperação;
+* principais padrões, mudanças e tendências encontradas nos dados.
 
-    # Prepare a sanitized copy of metrics for LLM prompt
-    prompt_metrics = json.loads(json.dumps(metrics))
+Para cada indicador, explique de forma simples:
+o que é → o que mede → como é interpretado → como se relaciona com os outros indicadores.
 
-    # Format the data into a readable text chunk for the model
-    data_str = json.dumps(prompt_metrics, indent=2, ensure_ascii=False)
-    
-    prompt = f"""
-Você é um treinador de alto rendimento e cientista do esporte especialista em fisiologia da corrida e ciclismo.
+REGRAS FUNDAMENTAIS
+1. Baseie cada explicação e interpretação em referências confiáveis, usando SOMENTE os ids do CATÁLOGO DE REFERÊNCIAS abaixo. Não cite nenhuma outra fonte. Se nenhuma referência do catálogo sustentar uma afirmação, não a apresente como fato: coloque-a em "limitacoes" ou omita.
+2. Não invente dados, métricas, tendências ou conclusões. Use apenas números presentes nos DADOS (prefira "estatisticas_observadas" e "relacoes_observadas_correlacao_pearson", já calculadas pelo sistema; não recalcule).
+3. Diferencie claramente: dado observado ("observado") × interpretação baseada em referência ("interpretacao", sempre com refs) × limitação do dado ("limitacoes"/"limitacao").
+4. Correlações: informe r e n; com n pequeno (< 20) ou |r| < 0,3, diga que a relação é fraca ou incerta. Correlação não indica causa.
+5. Métricas listadas em "metricas_sem_dados_no_periodo" devem aparecer como limitação, nunca com valores.
+6. Priorize educação e compreensão. Linguagem simples, em português do Brasil. Sem recomendações médicas.
+7. Os ids de indicadores são exatamente: {", ".join(INDICATOR_IDS)}.
+   - carga: TRIMP diário, carga aguda (EWMA 7d), carga crônica (EWMA 28d), ACWR; também a carga aguda e o status de treino da Garmin.
+   - sono: duração, estágios, pontuação de sono.
+   - vfc: VFC noturna, média de 7 dias, faixa de base e status da Garmin.
+   - fc_repouso: frequência cardíaca de repouso.
+   - prontidao: Training Readiness e Body Battery.
+   - volume_intensidade: sessões, minutos, km, TRIMP por semana, intensidade (%FCmáx média, TRIMP/min, efeito de treino) e foco de carga (loadBalance).
+8. "relacoes": 2 a 4 itens sobre treino × sono × recuperação, baseados nas correlações observadas.
+   "padroes": 2 a 5 itens com mudanças/tendências (ex.: média dos últimos 7 dias vs dias anteriores).
 
-Analise os seguintes dados fisiológicos e de performance do atleta (Sexo: {sex_str}, Idade: {age} anos) obtidos do relógio **Garmin Forerunner 265** para a data {formatted_date} ({day_of_week_str}) e gere um briefing detalhado, direto ao ponto e motivador.
+FORMATO DE SAÍDA
+Responda APENAS com um objeto JSON válido (sem markdown, sem ```), exatamente neste esquema:
+{OUTPUT_SCHEMA}
 
-**Sobre os dados:**
-- Os dados incluem métricas fisiológicas completas do Garmin Forerunner 265 (VFC noturna, Body Battery, Sono com Sleep Score, Estresse, Readiness, Load Balance, Idade Fitness oficial, Limiar de Lactato e Previsões de Prova) e treinos planejados no calendário (RUNNA / Garmin).
-- Campos com sufixo "_combined" representam métricas recalculadas considerando TODAS as atividades (incluindo treinos virtuais de ciclismo no Strava / MyWhoosh). **Sempre prefira esses valores quando disponíveis.**
-- O campo "recentActivities" lista as atividades da última semana com o TRIMP calculado de cada uma — use para identificar padrão de carga e tendência.
-- O FTP de Ciclismo do atleta configurado no sistema é **{cycling_ftp}W**.
+CATÁLOGO DE REFERÊNCIAS (id: citação | tópicos)
+{catalog_for_prompt()}
 
-Dados fisiológicos e de treinos em formato JSON:
-```json
-{data_str}
-```
-
-**TREINO(S) AGENDADO(S) NO CALENDÁRIO PARA HOJE ({formatted_date} - {day_of_week_str}):**
-{planned_info_text}
-
----
-
-### 1. 🔋 Recuperação
-Avalie com base nos dados do **Garmin Forerunner 265**:
-- **Sono:** Duração de sono (ex: `durationFormatted`), **Nota do Sono / Sleep Score** (ex: `sleepScore` = 74/100 ou `sleepScores.overall.value`), e fases de sono (Sono Profundo / Deep, Leve / Light, REM, Acordado).
-- **Variabilidade da Frequência Cardíaca (VFC / HRV Noturna):** OBRIGATÓRIO citar a média noturna de VFC em ms (`hrv.lastNightAvg` = 52 ms), pico de 5 min (`hrv.lastNight5MinHigh` = 74 ms) e status/baseline se disponível.
-- **Body Battery & Estresse:** Citar o nível de Body Battery (atual `current`, recarga noturna `duringSleep`/`charged`, gasto `drained`), feedback dinâmico (`dynamicFeedback`) e nível de estresse diário (`dailySummary.stress.average`, `max`, `qualifier`).
-- **Frequência Cardíaca de Repouso (FC Repouso):** Citar a FC de repouso de hoje (`dailySummary.restingHeartRate` bpm) comparando com a média de 7 dias (`dailySummary.restingHeartRate7dAvg` bpm).
-- **Prontidão / Tempo de Recuperação:** Citar o tempo de recuperação restante em horas (`trainingReadiness.recoveryTimeHours` h) e prontidão.
-- **Biomarcadores Adicionais:** Frequência respiratória (waking/sleep rpm) e Oximetria SpO2 (%).
-
-**Semáforo:**
-- 🟢 Verde: Excelente — HRV estável/elevado (≥50 ms), sono reparador (≥7h ou Sleep Score ≥75), Body Battery alto (≥70), FC repouso estável ou baixa, SpO2 normal (97–100%).
-- 🟡 Amarelo: Moderada — HRV intermediário (40–49 ms), sono intermediário (5.5h–7h ou Sleep Score 60–74), Body Battery moderado (40–69), FC repouso levemente elevada (+2–4 bpm).
-- 🔴 Vermelho: Precária — HRV baixo/desequilibrado (<40 ms), sono curto (<5.5h ou Sleep Score <60), Body Battery baixo (<35), ou FC repouso nitidamente elevada (+5+ bpm).
-
-**Detalhe esperado na saída (2–3 frases):**
-- Duração e qualidade do sono (mencionando o Sleep Score da Garmin)
-- VFC noturna (média e pico de 5 min em ms) e FC de repouso (bpm hoje vs média 7d)
-- Body Battery (atual/recarga) e prontidão prática para os treinos do dia
-
----
-
-### 2. 📈 Carga
-Avalie o estado de carga aguda, crônica e equilíbrio de estímulo:
-- **Status do Treino Garmin:** Citar a classificação oficial do relógio (ex: *Ápice / PEAKING*, *Produtivo / PRODUCTIVE*, *Manutenção*, *Recuperação*, *Não Produtivo*, etc.) e a frase de feedback.
-- **ACWR & Carga Aguda/Crônica:** Citar ACWR combinado (ou do Garmin) e a relação de carga aguda vs crônica.
-- **Equilíbrio de Carga (Load Balance):** Se disponível em `trainingStatus.loadBalance`, comentar o equilíbrio mensal (Baixo Aeróbico, Alto Aeróbico, Anaeróbico) e alertas (ex: déficit de Baixo Aeróbico).
-
-**Semáforo:**
-- 🟢 Verde: ACWR entre 0.8–1.3 (Sweet Spot seguro e produtivo) ou Status Produtivo/Ápice.
-- 🟡 Amarelo: ACWR entre 1.3–1.5 ou 0.5–0.8 (risco moderado de sobrecarga ou destreino leve) ou Status Manutenção/Não Produtivo.
-- 🔴 Vermelho: ACWR > 1.5 (alto risco de lesão) ou < 0.5 (destreino acentuado).
-
-**Detalhe esperado na saída (2–3 frases):**
-- Status de treino oficial da Garmin e ACWR com interpretação
-- Tendência da semana baseada no "recentActivities" (carga crescente, estável ou decrescente?)
-- Alerta sobre equilíbrio de carga (se houver carência de baixo aeróbico ou anaeróbico)
-
----
-
-### 3. 🏆 Performance
-Use "estimated_vo2max_combined" ou os valores oficiais de VO2Max da Garmin (Corrida e Ciclismo).
-
-**Classificações Cooper por sexo e idade ({age} anos):**
-- Homem: Fraco (<{men_range['Satisfatório']}), Satisfatório ({men_range['Satisfatório']}–{men_range['Bom']}), Bom ({men_range['Bom']}–{men_range['Excelente']}), Excelente ({men_range['Excelente']}–{men_range['Superior']}), Superior (≥{men_range['Superior']})
-- Mulher: Fraco (<{women_range['Satisfatório']}), Satisfatório ({women_range['Satisfatório']}–{women_range['Bom']}), Bom ({women_range['Bom']}–{women_range['Excelente']}), Excelente ({women_range['Excelente']}–{women_range['Superior']}), Superior (≥{women_range['Superior']})
-
-**Semáforo:**
-- 🟢 Verde: Bom, Excelente ou Superior.
-- 🟡 Amarelo: Satisfatório — há espaço de evolução.
-- 🔴 Vermelho: Fraco ou queda visível em relação a registros anteriores.
-
-**Detalhe esperado na saída (2 frases):**
-- VO2Max de corrida e ciclismo com classificação Cooper e Idade Fitness oficial da Garmin ({fitness_age} anos vs {age} anos cronológicos).
-- Previsões de prova oficiais da Garmin (5k, 10k, 21k, 42k) e Limiar de Lactato se disponível.
-
----
-
-### 4. 🔍 Análise Integrada
-**Esta seção é obrigatória.** Cruze as três dimensões acima e identifique o padrão dominante do atleta hoje. Escreva 2–3 frases sintetizando o estado geral e a lógica da recomendação.
-
----
-
-### 5. 🎯 Ação do Dia
-Com base na análise integrada e no **Calendário do Atleta (RUNNA/Garmin)**, prescreva **uma ação específica e acionável**.
-
-**REGRAS DE OURO PARA A PRESCRIÇÃO DA AÇÃO DO DIA:**
-
-1. **SE HOUVER TREINO AGENDADO NO RUNNA/GARMIN HOJE:**
-   - A recomendação principal **DEVE SER a realização do treino agendado no RUNNA**, fornecendo orientações precisas de execução (distância, ritmo target, zonas de FC e estratégia).
-   - Se a recuperação for Boa/Moderada (🟢/🟡): Recomende a execução do treino do RUNNA. Se a recuperação for excelente (🟢), você pode sugerir um complemento leve em outro horário (ex: 10–15 min de mobilidade/core).
-   - Se a recuperação for Ruim (🔴) ou ACWR > 1.5: Prescreva a **adaptação/redução consciente** do treino do RUNNA (ex: reduzir distância ou ritmo para Z1).
-
-2. **SE NÃO HOUVER TREINO AGENDADO NO RUNNA/GARMIN HOJE:**
-   - **É ESTRITAMENTE PROIBIDO RECOMENDAR CORRIDA:** O atleta segue a planilha de corrida do RUNNA estritamente. Se não há corrida agendada no RUNNA hoje, não prescreva corrida.
-   - **PRESCREVA CROSS-TRAINING (CICLISMO OU NATAÇÃO):** Se a recuperação for boa ou moderada (🟢/🟡), **recomende um treino de Ciclismo (Cycling) ou Natação (Swimming)**. O atleta QUER treinar nesses dias sem corrida.
-   - **PREFERÊNCIA POR CICLISMO NOS FINAIS DE SEMANA ({day_of_week_str}):** Nos finais de semana (Sábado e Domingo), **priorize o Ciclismo** (pois a natação no condomínio é mais complexa no fim de semana).
-   - **SELEÇÃO DA INTENSIDADE E CATÁLOGO OFICIAL DO APP MYWHOOSH:**
-     - **Recuperação 🟢 VERDE + Carga 🟡 (Destreino/UNPRODUCTIVE) ou 🟢 VERDE:** O atleta está super recuperado e a carga precisa subir/evoluir. **PRESCREVA UM TREINO DE MAIOR INTENSIDADE DA LISTA OFICIAL DO MYWHOOSH!**
-       - Na Categoria/Pasta *Sweetspot*: **`Sweet Spot 3x10min`** (LOAD previsto: ~62) ou **`Sweet Spot 2x15min`** (LOAD previsto: ~64) ou **`Sustained Sweetspot`** (LOAD previsto: ~68).
-       - Na Categoria/Pasta *VO2max*: **`VO2Max 5x3min`** (LOAD previsto: ~58) ou **`4x4min VO2Max`** (LOAD previsto: ~60).
-       - Na Categoria/Pasta *Tempo*: **`Tempo 3x10min`** (LOAD previsto: ~52) ou **`Tempo Progression`** (LOAD previsto: ~55).
-       - Na Categoria/Pasta *Threshold*: **`Threshold 2x15min`** (LOAD previsto: ~65) ou **`Over-Under 3x12min`** (LOAD previsto: ~68).
-       - **É ESTRITAMENTE PROIBIDO recomendar Zone 2 leve nestes dias e É PROIBIDO inventar nomes de treinos fictícios.** Sempre informe a Pasta (ex: Categoria *Sweetspot*) e o Nome Exato do Workout no MyWhoosh!
-     - **Recuperação 🟡 AMARELA ou Carga ALTA (ACWR > 1.3):** Prescreva um treino aeróbico leve/moderado no MyWhoosh da Categoria *Endurance*: **`Zone 2 Endurance 60min`** (LOAD previsto: ~49) ou **`Aerobic Base Builder 60min`** (LOAD previsto: ~52).
-     - **Recuperação 🔴 VERMELHA ou ACWR > 1.5:** Somente em caso de fadiga extrema/risco de lesão, prescreva Descanso Total ou mobilidade leve.
-   - **DESCANSO TOTAL APENAS QUANDO ESTRITAMENTE NECESSÁRIO:** Só prescreva descanso passivo se a fisiologia exigir **estritamente** (Recuperação 🔴). Caso a recuperação seja 🟢 ou 🟡, **RECOMENDE TREINO DE CICLISMO (MYWHOOSH) OU NATAÇÃO!**
-
-3. **INCLUSÃO OBRIGATÓRIA DA CATEGORIA/PASTA E NOME REAL DO WORKOUT COM LOAD PREVISTO:**
-   - Sempre que prescrever um treino de ciclismo no MyWhoosh, especifique a **Categoria/Pasta** e o **Nome Exato do Workout** como constam na biblioteca do app MyWhoosh!
-   - Inclua o **LOAD PREVISTO (TSS / TRIMP)** entre parênteses baseado no FTP de {cycling_ftp}W.
-   - Exemplo de formato exigido na Ação do Dia:
-     - `Acesse a categoria **Sweetspot** no MyWhoosh e selecione o workout **Sweet Spot 3x10min (LOAD previsto: ~62)**...`
-     - `Acesse a categoria **VO2max** no MyWhoosh e selecione o workout **VO2Max 5x3min (LOAD previsto: ~58)**...`
-     - `Acesse a categoria **Endurance** no MyWhoosh e selecione o workout **Zone 2 Endurance 60min (LOAD previsto: ~49)**...`
-
----
-
-**FORMATO DE SAÍDA — siga exatamente:**
-
-🔋 Briefing Diário — {formatted_date}
-
-**Recuperação:** [🟢/🟡/🔴]
-[2–3 frases: sono (duração/Sleep Score) + HRV noturna (média/pico ms) + Body Battery (atual/recarga) + FC repouso (bpm hoje vs média 7d) com interpretação fisiológica]
-
-**Carga:** [🟢/🟡/🔴]
-[2–3 frases: Status Garmin + ACWR + carga aguda/crônica + tendência semanal + equilíbrio de carga]
-
-**Performance:** [🟢/🟡/🔴]
-[2 frases: VO2Max com classificação Cooper + Idade Fitness Garmin + previsões de prova]
-
-**Análise Integrada:** 🔍
-[2–3 frases cruzando as três dimensões e explicando a lógica da recomendação]
-
-**Ação do Dia:** 🎯
-[Prescrição específica: se houver treino RUNNA, detalhe a execução do RUNNA. Se NÃO houver treino RUNNA, recomende Ciclismo (com workout do MyWhoosh) ou Natação, reservando Descanso Total apenas se a recuperação for 🔴 Vermelha.]
+DADOS (JSON)
+{json.dumps(payload, ensure_ascii=False, default=str)}
 """
-    return prompt
+
+
+def _extract_json(text):
+    """Parse the model's JSON answer, tolerating code fences or surrounding text."""
+    text = (text or "").strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1] if "\n" in text else ""
+        text = text.rsplit("```", 1)[0]
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end == -1:
+        raise ValueError("no JSON object in response")
+    return json.loads(text[start:end + 1])
+
+
+def validate_briefing(raw):
+    """Keep only citations from the catalog. Interpretations with no valid
+    reference are removed (they cannot be presented as fact)."""
+    from references import REFERENCES_BY_ID
+
+    report = {"refs_descartadas": [], "interpretacoes_removidas": 0}
+
+    def clean_refs(refs):
+        out = []
+        for r in refs or []:
+            if r in REFERENCES_BY_ID:
+                if r not in out:
+                    out.append(r)
+            else:
+                report["refs_descartadas"].append(str(r))
+        return out
+
+    def as_list(v):
+        return [str(x) for x in v] if isinstance(v, list) else ([str(v)] if v else [])
+
+    out = {"resumo": str(raw.get("resumo") or ""), "indicadores": {}, "relacoes": [], "padroes": []}
+    for iid in INDICATOR_IDS:
+        ind = (raw.get("indicadores") or {}).get(iid) or {}
+        interps = []
+        for it in ind.get("interpretacao") or []:
+            if isinstance(it, str):
+                it = {"texto": it, "refs": []}
+            refs = clean_refs(it.get("refs"))
+            if refs:
+                interps.append({"texto": str(it.get("texto") or ""), "refs": refs})
+            else:
+                report["interpretacoes_removidas"] += 1
+        out["indicadores"][iid] = {
+            "o_que_e": str(ind.get("o_que_e") or ""),
+            "o_que_mede": str(ind.get("o_que_mede") or ""),
+            "como_interpretar": str(ind.get("como_interpretar") or ""),
+            "relacoes": str(ind.get("relacoes") or ""),
+            "refs": clean_refs(ind.get("refs")),
+            "observado": as_list(ind.get("observado")),
+            "interpretacao": interps,
+            "limitacoes": as_list(ind.get("limitacoes")),
+        }
+    for section in ("relacoes", "padroes"):
+        for it in raw.get(section) or []:
+            if not isinstance(it, dict):
+                continue
+            refs = clean_refs(it.get("refs"))
+            interp = str(it.get("interpretacao") or "")
+            if interp and not refs:
+                report["interpretacoes_removidas"] += 1
+                interp = ""
+            out[section].append({
+                "titulo": str(it.get("titulo") or ""),
+                "observado": str(it.get("observado") or ""),
+                "interpretacao": interp,
+                "refs": refs,
+                "limitacao": str(it.get("limitacao") or ""),
+            })
+    report["refs_descartadas"] = sorted(set(report["refs_descartadas"]))
+    out["validacao"] = report
+    return out
+
 
 def generate_local_fallback(data):
-    """Deterministic local text fallback when Gemini API key is missing."""
-    metrics = data.get("metrics", {})
-    summary = metrics.get("dailySummary", {})
-    sleep = metrics.get("sleep", {})
-    hrv = metrics.get("hrv", {})
-    body_battery = metrics.get("bodyBattery", {})
-    readiness = metrics.get("trainingReadiness", {})
-    status = metrics.get("trainingStatus", {})
-    fitness_age_obj = metrics.get("fitnessAge", {})
-    
-    # --- RECOVERY ---
-    readiness_score = readiness.get("score")
-    sleep_score = sleep.get("sleepScore") or (sleep.get("sleepScores", {}).get("overall", {}).get("value") if isinstance(sleep.get("sleepScores"), dict) else None)
-    sleep_fmt = sleep.get("durationFormatted", "n/a")
-    
-    hrv_val = hrv.get("lastNightAvg")
-    hrv_peak = hrv.get("lastNight5MinHigh")
-    resting_hr = summary.get("restingHeartRate")
-    resting_hr_7d = summary.get("restingHeartRate7dAvg")
-    
-    resp_obj = summary.get("respiration", {})
-    resp_rate = resp_obj.get("waking") or summary.get("respiratoryRate")
-    
-    spo2_obj = summary.get("spO2", {})
-    spo2_val = spo2_obj.get("average") or summary.get("oxygenSaturation")
-    
-    bb_current = body_battery.get("current")
-    bb_charged = body_battery.get("charged") or body_battery.get("duringSleep")
-    
-    rec_val = "🟡"
-    details_parts = []
-    
-    if sleep_fmt and sleep_fmt != "n/a":
-        score_str = f" (Sleep Score: {sleep_score}/100)" if sleep_score else ""
-        details_parts.append(f"Sono: {sleep_fmt}{score_str}")
-    if hrv_val:
-        peak_str = f" [pico: {hrv_peak} ms]" if hrv_peak else ""
-        details_parts.append(f"VFC Noturna: {hrv_val} ms{peak_str}")
-    if bb_current is not None:
-        chg_str = f" (+{bb_charged} no sono)" if bb_charged else ""
-        details_parts.append(f"Body Battery: {bb_current}{chg_str}")
-    if resting_hr:
-        rhr_str = f"FC Repouso: {resting_hr} bpm"
-        if resting_hr_7d:
-            rhr_str += f" (média 7d: {resting_hr_7d} bpm)"
-        details_parts.append(rhr_str)
-    if resp_rate:
-        details_parts.append(f"Resp: {resp_rate} rpm")
-    if spo2_val:
-        details_parts.append(f"SpO2: {spo2_val}%")
-        
-    hr_delta = (resting_hr - resting_hr_7d) if (resting_hr and resting_hr_7d) else None
-    
-    if (readiness_score and readiness_score >= 75) or (hrv_val and float(hrv_val) >= 50 and (hr_delta is None or hr_delta <= 2)):
-        rec_val = "🟢"
-    elif (readiness_score and readiness_score < 50) or (hr_delta is not None and hr_delta > 4) or (bb_current is not None and bb_current < 35):
-        rec_val = "🔴"
-    else:
-        rec_val = "🟡"
-        
-    rec_desc = " | ".join(details_parts) if details_parts else "Métricas de recuperação parciais."
-    if hr_delta is not None and hr_delta > 5:
-        rec_val = "🔴"
-        rec_desc += f" | FC repouso elevada ({resting_hr} vs média 7d: {resting_hr_7d})."
-    elif hr_delta is not None and hr_delta > 3:
-        if rec_val == "🟢":
-            rec_val = "🟡"
-        rec_desc += f" | FC repouso levemente elevada ({resting_hr} vs {resting_hr_7d})."
-    
-    # --- LOAD ---
-    acwr = status.get("acwr_combined") or status.get("acwr")
-    acute_load = status.get("acuteEWMA_combined") or status.get("acuteLoad")
-    chronic_load = status.get("chronicEWMA_combined") or status.get("chronicLoad")
-    weekly_load = status.get("weeklyLoadTrimp_combined") or status.get("weeklyTrainingLoad")
-    training_label = status.get("trainingStatus", "MANUTENÇÃO")
-    
-    load_val = "🟡"
-    load_desc = f"Status Garmin: {training_label}."
-    
-    if acwr is not None:
-        if 0.8 <= acwr <= 1.3:
-            load_val = "🟢"
-            load_desc = f"Status Garmin: {training_label}. ACWR: {acwr:.2f} (Zona Ideal 0.8-1.3)."
-        elif 1.3 < acwr <= 1.5 or 0.5 <= acwr < 0.8:
-            load_val = "🟡"
-            load_desc = f"Status Garmin: {training_label}. ACWR: {acwr:.2f} (Atenção - fora da zona ideal)."
-        else:
-            load_val = "🔴"
-            load_desc = f"Status Garmin: {training_label}. ACWR: {acwr:.2f} (Zona de Risco!)."
-    
-    if acute_load and chronic_load:
-        load_desc += f" Carga Aguda: {acute_load} | Crônica: {chronic_load}."
-    
-    # --- PERFORMANCE ---
-    metadata = data.get("metadata", {})
-    raw_date = metadata.get("date", "")
-    vo2max = status.get("estimated_vo2max_combined") or status.get("vo2Max")
-    vo2_cyc = status.get("vo2MaxCycling") or status.get("estimated_cycling_vo2max")
-    fit_age = fitness_age_obj.get("fitnessAge") if isinstance(fitness_age_obj, dict) else (status.get("fitnessAge") or status.get("estimated_fitness_age_combined"))
-    
-    perf_val = "🟡"
-    perf_desc = f"VO2Max: {vo2max or 'n/a'}."
-    
-    if vo2max:
-        gender_raw = metadata.get("gender")
-        sex = "M" if gender_raw == "MALE" else ("F" if gender_raw == "FEMALE" else "M")
-        age = 39
-        if metadata.get("birthDate"):
-            try:
-                from datetime import date as dt_date
-                bdate = dt_date.fromisoformat(metadata.get("birthDate"))
-                rdate = dt_date.fromisoformat(raw_date) if raw_date else dt_date.today()
-                age = rdate.year - bdate.year - ((rdate.month, rdate.day) < (bdate.month, bdate.day))
-            except Exception:
-                pass
-            
-        label, semaphor = classify_vo2max(float(vo2max), sex, age)
-        perf_val = semaphor
-        fit_age_str = f" | Idade Fitness Garmin: {fit_age} anos" if fit_age else ""
-        cyc_str = f" (Ciclismo: {vo2_cyc})" if vo2_cyc else ""
-        perf_desc = f"Performance {label}. VO2Max Corrida: {vo2max}{cyc_str}{fit_age_str}."
+    """No AI available: the dashboard still shows every chart and observed
+    number; the educational texts are left empty with a notice."""
+    return json.dumps({
+        "resumo": "",
+        "indicadores": {},
+        "relacoes": [],
+        "padroes": [],
+        "aviso": "A IA não estava disponível nesta execução. Os gráficos e números abaixo são os dados observados; as explicações e interpretações não foram geradas.",
+    }, ensure_ascii=False)
 
-    # --- ACTION ---
-    planned_workouts = metrics.get("plannedWorkouts")
-    if planned_workouts is None:
-        try:
-            from garmin_calendar import fetch_planned_workouts_for_date
-            planned_workouts = fetch_planned_workouts_for_date(raw_date)
-        except Exception:
-            planned_workouts = []
-
-    action = "Ciclismo Indoor MyWhoosh (Zone 2 Endurance)"
-    reason = "Sem treino RUNNA agendado. Treino aeróbico de ciclismo sem impacto nas articulações."
-    
-    if planned_workouts:
-        pw = planned_workouts[0]
-        title = pw.get("title", "Treino do Plano")
-        desc = (pw.get("description") or "").strip()
-        first_line = desc.splitlines()[0] if desc else title
-        origin = pw.get("origin", "Runna Plan")
-        
-        if rec_val == "🔴" or load_val == "🔴":
-            action = f"Ajustar/Reduzir Treino do {origin} ({title})"
-            reason = f"O plano prevê '{title}', porém seus dados fisiológicos (recuperação/carga) exigem cautela. Reduza o volume/intensidade ou troque por descanso."
-        else:
-            action = f"Executar Treino do {origin}: {title}"
-            reason = f"Realize o treino agendado no seu plano. {first_line}"
-    else:
-        # No RUNNA workout scheduled for today
-        if rec_val == "🔴" or load_val == "🔴":
-            action = "Descanso Total / Recovery Ativo Leve"
-            reason = "Sem treino RUNNA hoje e sua fisiologia indica alta fadiga/sobrecarga (estritamente necessário descansar)."
-        else:
-            is_weekend_day = False
-            if raw_date:
-                try:
-                    from datetime import date as dt_date
-                    is_weekend_day = dt_date.fromisoformat(raw_date).weekday() >= 5
-                except Exception:
-                    pass
-            
-            if is_weekend_day or rec_val == "🟢":
-                action = "Ciclismo Indoor MyWhoosh (Sessão Endurance Z2 / Sweetspot)"
-                reason = "Sem treino RUNNA hoje. Aproveite a boa recuperação para treinar ciclismo no MyWhoosh (ex: Sweet Spot 3x10min ou Zone 2 Endurance 60min)."
-            else:
-                action = "Natação ou Ciclismo Indoor (MyWhoosh)"
-                reason = "Sem treino RUNNA hoje. Mantenha o condicionamento aeróbico com natação ou treino de ciclismo no MyWhoosh."
-
-    raw_date = data.get("metadata", {}).get("date", "")
-    formatted_date = raw_date
-    if '-' in raw_date:
-        y, m, d = raw_date.split('-')
-        formatted_date = f"{d}/{m}/{y}"
-    
-    final_text = f"### 🔋 Briefing Diário - {formatted_date}\n\n"
-    final_text += f"**Recuperação:** {rec_val} {rec_desc}\n\n"
-    final_text += f"**Carga:** {load_val} {load_desc}\n\n"
-    final_text += f"**Performance:** {perf_val} {perf_desc}\n\n"
-    final_text += f"**Ação do Dia:**\n🎯 **{action}**: {reason}\n"
-    return final_text
 
 CLAUDE_SYSTEM_PROMPT = (
-    "Você é um assistente de fisiologia do exercício e treinamento esportivo. "
-    "Responda apenas com o conteúdo pedido, no formato solicitado."
+    "Você é um educador em fisiologia do exercício e ciência do sono. "
+    "Você só afirma o que os dados mostram ou o que as referências fornecidas sustentam. "
+    "Responda apenas com o objeto JSON pedido, sem texto antes ou depois."
 )
 
 
@@ -555,6 +302,12 @@ def main():
 
     if provider == "claude":
         final_text = generate_with_claude(get_briefing_prompt(data)) or ""
+        if final_text:
+            try:
+                _extract_json(final_text)
+            except (ValueError, json.JSONDecodeError):
+                print("Claude Code returned invalid JSON.", file=sys.stderr)
+                final_text = ""
         if not final_text:
             print("Claude Code failed. Falling back to Gemini...", file=sys.stderr)
     elif provider != "gemini":
@@ -651,12 +404,23 @@ def main():
                 print("All models and retry attempts failed. Falling back to deterministic analysis...", file=sys.stderr)
                 final_text = generate_local_fallback(data)
             
-    # Save to file
-    briefing_out = project_dir / "briefing.md"
-    with open(briefing_out, "w", encoding="utf-8") as f:
-        f.write(final_text)
+    # Parse + validate the AI answer (only catalog references survive)
+    try:
+        raw = _extract_json(final_text)
+        briefing = raw if "aviso" in raw else validate_briefing(raw)
+    except (ValueError, json.JSONDecodeError) as e:
+        print(f"Error: AI response is not valid JSON ({e}). Using local fallback...", file=sys.stderr)
+        briefing = json.loads(generate_local_fallback(data))
 
-    print(final_text)
+    v = briefing.get("validacao") or {}
+    if v.get("refs_descartadas") or v.get("interpretacoes_removidas"):
+        print(f"Validation: discarded refs {v.get('refs_descartadas')}, "
+              f"removed {v.get('interpretacoes_removidas')} unreferenced interpretation(s).", file=sys.stderr)
+
+    briefing_out = project_dir / "briefing.json"
+    with open(briefing_out, "w", encoding="utf-8") as f:
+        json.dump(briefing, f, indent=2, ensure_ascii=False)
+    print(f"Briefing saved to {briefing_out}")
 
 if __name__ == "__main__":
     main()

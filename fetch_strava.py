@@ -217,7 +217,7 @@ def simplify_activity(act: dict) -> dict:
 
 def parse_arguments():
     parser = argparse.ArgumentParser(description="Fetch activities from Strava API.")
-    parser.add_argument("--days", type=int, default=42, help="Number of days to look back (default: 42)")
+    parser.add_argument("--days", type=int, default=70, help="Number of days to look back (default: 70)")
     parser.add_argument("--output", type=str, default="strava_activities.json", help="Output JSON file")
     return parser.parse_args()
 
