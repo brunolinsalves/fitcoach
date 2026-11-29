@@ -94,11 +94,23 @@ def send_email_if_enabled(project_dir: Path, date_arg: str | None, output_path: 
         print("    Erro: dashboard.html não encontrado. Não foi possível enviar o e-mail.", file=sys.stderr)
         return
 
+    # E-mail clients do not run JavaScript: the body is a static version of the
+    # dashboard (email_report.py) and the interactive dashboard goes attached.
+    import json
     try:
         with open(html_path, "r", encoding="utf-8") as f:
-            html_content = f.read()
+            dashboard_html = f.read()
+        with open(output_path, "r", encoding="utf-8") as f:
+            report_data = json.load(f)
+        briefing_path = project_dir / "briefing.json"
+        briefing = {}
+        if briefing_path.exists():
+            with open(briefing_path, "r", encoding="utf-8") as f:
+                briefing = json.load(f)
+        from email_report import build_email
+        _, html_content, plain_content, images = build_email(report_data, briefing)
     except Exception as e:
-        print(f"    Erro ao ler dashboard.html: {e}", file=sys.stderr)
+        print(f"    Erro ao montar o e-mail: {e}", file=sys.stderr)
         return
 
     # Determine date for the subject
@@ -137,16 +149,33 @@ def send_email_if_enabled(project_dir: Path, date_arg: str | None, output_path: 
         return
 
     import smtplib
+    from email.mime.application import MIMEApplication
+    from email.mime.image import MIMEImage
     from email.mime.multipart import MIMEMultipart
     from email.mime.text import MIMEText
 
-    msg = MIMEMultipart('alternative')
+    # mixed( related( alternative(text, html), chart images ), dashboard.html )
+    msg = MIMEMultipart('mixed')
     msg['Subject'] = f"FitCoach: Treino Dashboard | {date_str}"
     msg['From'] = email_from
     msg['To'] = email_to
 
-    part = MIMEText(html_content, 'html', 'utf-8')
-    msg.attach(part)
+    related = MIMEMultipart('related')
+    alternative = MIMEMultipart('alternative')
+    alternative.attach(MIMEText(plain_content, 'plain', 'utf-8'))
+    alternative.attach(MIMEText(html_content, 'html', 'utf-8'))
+    related.attach(alternative)
+    for cid, png in images:
+        img = MIMEImage(png, 'png')
+        img.add_header('Content-ID', f'<{cid}>')
+        img.add_header('Content-Disposition', 'inline', filename=cid.split('@')[0] + '.png')
+        related.attach(img)
+    msg.attach(related)
+
+    attachment = MIMEApplication(dashboard_html.encode('utf-8'), 'html')
+    attachment.add_header('Content-Disposition', 'attachment',
+                          filename=f"fitcoach-dashboard-{date_str.replace('/', '-')}.html")
+    msg.attach(attachment)
 
     try:
         if smtp_port == 465:
