@@ -18,48 +18,49 @@ REFERENCES = [
     # --- Garmin official documentation (how the watch computes its metrics) ---
     {
         "id": "garmin_hrv_status",
+        "platform": "GARMIN",
         "citation": "Garmin. HRV Status — Health Science.",
         "url": "https://www.garmin.com/en-US/garmin-technology/health-science/hrv-status/",
         "topics": "VFC/HRV noturna, linha de base pessoal (~3 semanas), status Balanced/Unbalanced/Low/Poor, média de 7 dias",
     },
     {
-        "id": "garmin_fr265_hrv",
-        "citation": "Garmin. Forerunner 265 Series Owner's Manual — Heart Rate Variability Status.",
-        "url": "https://www8.garmin.com/manuals/webhelp/GUID-F41EAFB3-6CC9-42DE-9C6C-9E358DBB0671/EN-US/GUID-9282196F-D969-404D-B678-F48A13D8D0CB.html",
-        "topics": "definição dos status de VFC no Forerunner 265, comparação da média de 7 dias com a faixa de base",
-    },
-    {
         "id": "garmin_training_readiness",
+        "platform": "GARMIN",
         "citation": "Garmin. Training Readiness — Running Science.",
         "url": "https://www.garmin.com/en-US/garmin-technology/running-science/physiological-measurements/training-readiness/",
         "topics": "prontidão para treino, fatores (sono, histórico de sono, tempo de recuperação, VFC, carga aguda, estresse), faixas de pontuação",
     },
     {
         "id": "garmin_training_load",
+        "platform": "GARMIN",
         "citation": "Garmin. Training Load — Running Science.",
         "url": "https://www.garmin.com/en-US/garmin-technology/running-science/physiological-measurements/training-load/",
         "topics": "carga aguda baseada em EPOC, foco de carga (aeróbico baixo/alto, anaeróbico)",
     },
     {
         "id": "garmin_training_load_faq",
+        "platform": "GARMIN",
         "citation": "Garmin Support. What Is Training Load on My Garmin Device?",
         "url": "https://support.garmin.com/en-US/?faq=SEkNpdGyhR917js0qQL3Q6",
         "topics": "carga aguda, carga crônica, razão de carga",
     },
     {
         "id": "garmin_training_status",
+        "platform": "GARMIN",
         "citation": "Garmin. Training Status — Running Science.",
         "url": "https://www.garmin.com/en-US/garmin-technology/running-science/physiological-measurements/training-status/",
         "topics": "status de treino (Productive, Maintaining, Recovery, Unproductive, Detraining, Overreaching, Strained), VO2máx e carga",
     },
     {
         "id": "garmin_sleep_score",
+        "platform": "GARMIN",
         "citation": "Garmin. How Garmin Watches Track Your Sleep and Calculate Sleep Score.",
         "url": "https://www.garmin.com/en-US/blog/fitness/how-garmin-watches-track-your-sleep-calculate-sleep-score/",
         "topics": "pontuação de sono 0–100 (duração, qualidade, recuperação), estágios de sono no relógio",
     },
     {
         "id": "garmin_body_battery",
+        "platform": "GARMIN",
         "citation": "Garmin Support. Body Battery Frequently Asked Questions.",
         "url": "https://support.garmin.com/en-US/?faq=VOFJAsiXut9K19k1qEn5W5",
         "topics": "Body Battery (5–100): VFC, estresse, sono e atividade como entradas; período de aprendizado",
@@ -180,6 +181,11 @@ REFERENCES = [
 REFERENCES_BY_ID = {r["id"]: r for r in REFERENCES}
 
 
-def catalog_for_prompt() -> str:
+def references_for(platform: str) -> list[dict]:
+    """Catalog valid for a platform: scientific papers plus that vendor's own docs."""
+    return [r for r in REFERENCES if r.get("platform") in (None, platform)]
+
+
+def catalog_for_prompt(platform: str = "GARMIN") -> str:
     """Compact text listing of the catalog for the AI prompt."""
-    return "\n".join(f"- {r['id']}: {r['citation']} | tópicos: {r['topics']}" for r in REFERENCES)
+    return "\n".join(f"- {r['id']}: {r['citation']} | tópicos: {r['topics']}" for r in references_for(platform))

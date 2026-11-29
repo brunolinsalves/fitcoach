@@ -3,7 +3,7 @@
 calc_training_load.py
 
 Deterministic training load calculator.
-Merges Garmin + Strava activities, deduplicates, calculates TRIMP per activity,
+Merges device (Garmin or Zepp) + Strava activities, deduplicates, calculates TRIMP per activity,
 and computes ACWR using Exponentially Weighted Moving Average (EWMA).
 
 This script ONLY does math — no API calls, no AI. Pure numbers.
@@ -16,6 +16,8 @@ import os
 import sys
 from datetime import date, datetime, timedelta
 from dotenv import load_dotenv
+
+from platform_config import get_platform, platform_of
 
 load_dotenv()
 
@@ -405,7 +407,7 @@ def deduplicate_activities(garmin_acts: list[dict], strava_acts: list[dict]) -> 
         strava_added += 1
 
     total_removed = len(skipped_garmin_ids) + strava_skipped
-    print(f"  Deduplication: {len(garmin_acts)} Garmin + {len(strava_acts)} Strava "
+    print(f"  Deduplication: {len(garmin_acts)} device + {len(strava_acts)} Strava "
           f"→ {strava_added} Strava added, {total_removed} duplicates removed "
           f"→ {len(merged)} total")
     return merged
@@ -549,7 +551,8 @@ def load_garmin_activities(garmin_data_path: str, days: int = 42) -> list[dict]:
 
 def parse_arguments():
     parser = argparse.ArgumentParser(description="Calculate combined training load and ACWR.")
-    parser.add_argument("--garmin-data", type=str, default="garmin_data.json", help="Path to garmin_data.json")
+    parser.add_argument("--data", "--garmin-data", dest="data", type=str, default=None,
+                        help="Platform data file (default: garmin_data.json or zepp_report.json, by DATA_PLATFORM)")
     parser.add_argument("--strava-data", type=str, default="strava_activities.json", help="Path to strava_activities.json")
     parser.add_argument("--date", type=str, default=date.today().isoformat(), help="Target date for ACWR (YYYY-MM-DD)")
     parser.add_argument("--days", type=int, default=70, help="Days of activity history (ACWR + 28-day load series warm-up)")
@@ -558,15 +561,17 @@ def parse_arguments():
 
 def main():
     args = parse_arguments()
-    
+    if not args.data:
+        args.data = "zepp_report.json" if get_platform() == "ZEPP" else "garmin_data.json"
+
     print(f"Calculating training load for {args.date}...")
     print(f"  Config: MAX_HR={MAX_HR}, RESTING_HR={RESTING_HR}, FTP={CYCLING_FTP}")
     
-    # Load Garmin Data (to extract weight)
+    # Load the platform data file (weight, platform and, for Zepp, its workouts)
     garmin_report = {}
     user_weight_kg = None
-    if os.path.exists(args.garmin_data):
-        with open(args.garmin_data, "r") as f:
+    if os.path.exists(args.data):
+        with open(args.data, "r") as f:
             garmin_report = json.load(f)
         weight = (
             garmin_report.get("metrics", {}).get("bodyComposition", {}).get("weightKg")
@@ -576,7 +581,7 @@ def main():
             user_weight_kg = float(weight)
             print(f"  Loaded weight for VO2Max calculation: {user_weight_kg} kg")
         else:
-            print("  Warning: Nenhum peso registrado encontrado no Garmin.", file=sys.stderr)
+            print("  Warning: Nenhum peso registrado encontrado nos dados do dispositivo.", file=sys.stderr)
     
     # Load Strava activities
     strava_acts = []
@@ -587,10 +592,15 @@ def main():
     else:
         print(f"  No Strava data file found at {args.strava_data}")
 
-    # Load Garmin activities
-    print("  Fetching Garmin activities...")
-    garmin_acts = load_garmin_activities(args.garmin_data, days=args.days)
-    print(f"  Loaded {len(garmin_acts)} Garmin activities")
+    # Load device activities
+    platform = platform_of(garmin_report) if garmin_report else get_platform()
+    if platform == "ZEPP":
+        garmin_acts = garmin_report.get("deviceActivities") or []
+        print(f"  Loaded {len(garmin_acts)} Zepp activities from {args.data}")
+    else:
+        print("  Fetching Garmin activities...")
+        garmin_acts = load_garmin_activities(args.data, days=args.days)
+        print(f"  Loaded {len(garmin_acts)} Garmin activities")
 
     # Deduplicate
     all_activities = deduplicate_activities(garmin_acts, strava_acts)
@@ -678,7 +688,7 @@ def main():
     else:
         est_fitness_age_combined = None
 
-    # Enrich garmin_data.json
+    # Enrich the platform data file
     if garmin_report:
         ts = garmin_report.get("metrics", {}).get("trainingStatus", {})
         ts["acwr_combined"] = acwr_result["acwr"]
@@ -739,11 +749,11 @@ def main():
             if vo2_for_pred:
                 garmin_report["metrics"]["racePredictions"] = calculate_race_predictions_from_vo2(vo2_for_pred, penalty=RUNNING_ECONOMY_PENALTY)
         
-        with open(args.garmin_data, "w", encoding="utf-8") as f:
+        with open(args.data, "w", encoding="utf-8") as f:
             json.dump(garmin_report, f, indent=2, ensure_ascii=False)
-        print(f"\n  Enriched {args.garmin_data} with combined training load.")
+        print(f"\n  Enriched {args.data} with combined training load.")
     else:
-        print(f"\n  Warning: {args.garmin_data} not found. Skipping enrichment.", file=sys.stderr)
+        print(f"\n  Warning: {args.data} not found. Skipping enrichment.", file=sys.stderr)
 
 
 if __name__ == "__main__":

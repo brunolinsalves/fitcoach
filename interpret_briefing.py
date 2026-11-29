@@ -2,7 +2,7 @@
 """
 interpret_briefing.py
 
-Interpretation layer for Garmin health data.
+Interpretation layer for wearable health data (Garmin or Zepp).
 Uses Claude Code (claude -p) or the Google Gemini API to analyze the numerical data and generate a personalized training recommendation.
 """
 
@@ -10,6 +10,8 @@ import os
 import sys
 import json
 from dotenv import load_dotenv
+
+from platform_config import platform_of
 
 # Import the Google GenAI SDK
 try:
@@ -49,7 +51,7 @@ OUTPUT_SCHEMA = """{
 
 
 def _snapshot(data):
-    """Today's Garmin snapshot, without bulky/duplicated fields."""
+    """Today's device snapshot, without bulky/duplicated fields."""
     m = json.loads(json.dumps(data.get("metrics") or {}))
     ts = m.get("trainingStatus") or {}
     ts.pop("recentActivities", None)
@@ -60,8 +62,11 @@ def _snapshot(data):
 
 def get_briefing_prompt(data):
     from dashboard_data import build_context
+    from platform_config import labels_for, platform_of
     from references import catalog_for_prompt
 
+    platform = platform_of(data)
+    lb = labels_for(platform)
     ctx = build_context(data)
     payload = {
         "perfil": {
@@ -76,12 +81,13 @@ def get_briefing_prompt(data):
         "volume_por_semana": ctx["weekly"],
         "atividades_periodo": ctx["activities"],
         "serie_diaria": ctx["rows"],
-        "retrato_do_dia_garmin": _snapshot(data),
+        "plataforma": lb["name"],
+        "retrato_do_dia_dispositivo": _snapshot(data),
     }
 
     return f"""Analise meus dados de treino, sono e recuperação abaixo e produza o CONTEÚDO EDUCATIVO de um dashboard visual e interativo. Os gráficos já são gerados pelo sistema a partir dos mesmos dados; você escreve apenas os textos.
 
-Quero usar a IA para entender melhor meus próprios dados e aprender a interpretar os indicadores do meu relógio (Garmin Forerunner 265, com atividades do Strava).
+Quero usar a IA para entender melhor meus próprios dados e aprender a interpretar os indicadores do meu {lb['device']} (dados do {lb['source']}, com atividades do Strava quando houver).
 
 O dashboard mostra:
 * carga de treinamento e evolução ao longo do tempo;
@@ -103,11 +109,11 @@ REGRAS FUNDAMENTAIS
 5. Métricas listadas em "metricas_sem_dados_no_periodo" devem aparecer como limitação, nunca com valores.
 6. Priorize educação e compreensão. Linguagem simples, em português do Brasil. Sem recomendações médicas.
 7. Os ids de indicadores são exatamente: {", ".join(INDICATOR_IDS)}.
-   - carga: TRIMP diário, carga aguda (EWMA 7d), carga crônica (EWMA 28d), ACWR; também a carga aguda e o status de treino da Garmin.
+   - carga: TRIMP diário, carga aguda (EWMA 7d), carga crônica (EWMA 28d), ACWR; {lb['promptCarga']}.
    - sono: duração, estágios, pontuação de sono.
-   - vfc: VFC noturna, média de 7 dias, faixa de base e status da Garmin.
+   - vfc: {lb['promptVfc']}.
    - fc_repouso: frequência cardíaca de repouso.
-   - prontidao: Training Readiness e Body Battery.
+   - prontidao: {lb['promptProntidao']}.
    - volume_intensidade: sessões, minutos, km, TRIMP por semana, intensidade (%FCmáx média, TRIMP/min, efeito de treino) e foco de carga (loadBalance).
 8. "relacoes": 2 a 4 itens sobre treino × sono × recuperação, baseados nas correlações observadas.
    "padroes": 2 a 5 itens com mudanças/tendências (ex.: média dos últimos 7 dias vs dias anteriores).
@@ -117,7 +123,7 @@ Responda APENAS com um objeto JSON válido (sem markdown, sem ```), exatamente n
 {OUTPUT_SCHEMA}
 
 CATÁLOGO DE REFERÊNCIAS (id: citação | tópicos)
-{catalog_for_prompt()}
+{catalog_for_prompt(platform)}
 
 DADOS (JSON)
 {json.dumps(payload, ensure_ascii=False, default=str)}
@@ -136,10 +142,12 @@ def _extract_json(text):
     return json.loads(text[start:end + 1])
 
 
-def validate_briefing(raw):
-    """Keep only citations from the catalog. Interpretations with no valid
-    reference are removed (they cannot be presented as fact)."""
-    from references import REFERENCES_BY_ID
+def validate_briefing(raw, platform="GARMIN"):
+    """Keep only citations from the platform's catalog. Interpretations with no
+    valid reference are removed (they cannot be presented as fact)."""
+    from references import references_for
+
+    REFERENCES_BY_ID = {r["id"]: r for r in references_for(platform)}
 
     report = {"refs_descartadas": [], "interpretacoes_removidas": 0}
 
@@ -278,7 +286,8 @@ def main():
     project_dir = Path(__file__).parent.resolve()
 
     if len(sys.argv) < 2:
-        input_file = "garmin_data.json"
+        from platform_config import get_platform
+        input_file = "zepp_report.json" if get_platform() == "ZEPP" else "garmin_data.json"
     else:
         input_file = sys.argv[1]
 
@@ -407,7 +416,7 @@ def main():
     # Parse + validate the AI answer (only catalog references survive)
     try:
         raw = _extract_json(final_text)
-        briefing = raw if "aviso" in raw else validate_briefing(raw)
+        briefing = raw if "aviso" in raw else validate_briefing(raw, platform_of(data))
     except (ValueError, json.JSONDecodeError) as e:
         print(f"Error: AI response is not valid JSON ({e}). Using local fallback...", file=sys.stderr)
         briefing = json.loads(generate_local_fallback(data))

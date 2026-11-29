@@ -173,7 +173,7 @@ def extract_sleep_data(api, target_date):
 def extract_hrv_data(api, target_date):
     """
     Extract Heart Rate Variability (HRV) metrics.
-    Forerunner 265 provides overnight average, 5-min peak, baseline range, and status.
+    Garmin provides overnight average, 5-min peak, baseline range, and status.
     """
     success, hrv_raw, err = safe_api_call(api.get_hrv_data, target_date)
 
@@ -209,7 +209,7 @@ def extract_hrv_data(api, target_date):
 
 def extract_training_readiness(api, target_date):
     """
-    Extract Training Readiness & Recovery metrics for Forerunner 265.
+    Extract Training Readiness & Recovery metrics.
     """
     # Try general training readiness list first (contains most recent post-exercise or morning snapshot)
     success_list, readiness_list, err_list = safe_api_call(api.get_training_readiness, target_date)

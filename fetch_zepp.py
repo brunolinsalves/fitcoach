@@ -273,19 +273,30 @@ class ZeppAPIClient:
         items = res.get("items") or res.get("weightRecords") if isinstance(res, dict) else res
         return items if isinstance(items, list) else []
 
-    # 8. Workouts history
-    def get_sport_history(self, sport: str = "run") -> list[dict]:
-        res = self._get_json(f"/v1/sport/{sport}/history.json", {
-            "userid": self.user_id,
-            "startTrackId": 0,
-            "stopTrackId": 0,
-            "need_sub_data": 1,
-            "type": "",
-        })
-        if not res:
-            return []
-        items = res.get("data", {}).get("history") if isinstance(res, dict) and isinstance(res.get("data"), dict) else res.get("items") if isinstance(res, dict) else []
-        return items if isinstance(items, list) else []
+    # 8. Workouts history. Apesar do caminho "run", é o feed de TODOS os treinos da conta
+    # (o tipo vem no campo numérico "type"). Os track ids são timestamps (s) e a resposta
+    # pagina por data.next (próximo stopTrackId; -1/0 = fim).
+    def get_sport_history(self, start_dt: datetime, end_dt: datetime, sport: str = "run") -> list[dict]:
+        items: list[dict] = []
+        start, stop = int(start_dt.timestamp()), int(end_dt.timestamp())
+        for _ in range(50):
+            res = self._get_json(f"/v1/sport/{sport}/history.json", {
+                "userid": self.user_id,
+                "startTrackId": start,
+                "stopTrackId": stop,
+                "need_sub_data": 1,
+                "type": "",
+            })
+            data = res.get("data") if isinstance(res, dict) else None
+            if not isinstance(data, dict):
+                break
+            page = data.get("summary") or []
+            items.extend(x for x in page if isinstance(x, dict))
+            nxt = data.get("next")
+            if not page or not isinstance(nxt, int) or nxt <= start or nxt >= stop:
+                break
+            stop = nxt
+        return items
 
     # 9. Band data (/v1/data/band_data.json)
     def get_band_data(self, start_date: date, end_date: date) -> list[dict]:
@@ -619,11 +630,324 @@ def obtain_zepp_credentials() -> tuple[str, str, str]:
     sys.exit(1)
 
 
+# ---------------------------------------------------------------------------
+# Relatório no formato do briefing (mesmo esquema de garmin_data.json)
+# ---------------------------------------------------------------------------
+
+WORKOUT_HISTORY_DAYS = 70  # calc_training_load usa 70 dias (aquecimento do EWMA de 28 dias)
+
+# Código numérico "type" do histórico de treinos da nuvem Zepp -> esporte.
+# Fonte: ZeppBridge (MIT), src/assets/workouts/catalog.json (v11).
+ZEPP_SPORT_TYPES = {
+    1: "run", 2: "treadmill", 3: "walking", 4: "ride", 5: "free_training", 6: "walking",
+    7: "trail_running", 8: "treadmill", 9: "ride", 10: "indoor_cycling", 12: "elliptical",
+    13: "hiking", 14: "pool_swimming", 16: "free_training", 17: "tennis", 21: "jump_rope",
+    22: "hiking", 23: "rowing", 24: "indoor_fitness", 40: "indoor_walking", 41: "curling",
+    44: "ice_skating", 45: "indoor_ice_skating", 46: "cross_country_skiing",
+    47: "mountain_biking", 48: "bmx", 49: "hiit", 50: "core_training", 51: "aerobic_combo",
+    52: "strength", 53: "stretching", 54: "stair_climber", 55: "flexibility", 57: "stepper",
+    59: "gymnastics", 60: "yoga", 61: "pilates", 64: "fishing", 65: "sailing",
+    66: "water_rowing", 67: "skateboarding", 69: "roller_skating", 70: "rock_climbing",
+    71: "ballet", 72: "belly_dance", 73: "square_dance", 74: "street_dance",
+    75: "ballroom_dance", 76: "dance", 77: "zumba", 78: "cricket", 79: "baseball",
+    80: "bowling", 81: "squash", 85: "basketball", 86: "softball", 87: "gateball",
+    88: "volleyball", 89: "table_tennis", 91: "handball", 92: "badminton", 93: "archery",
+    94: "horse_riding", 95: "kendo", 96: "karate", 97: "boxing", 98: "judo", 99: "wrestling",
+    100: "tai_chi", 101: "muay_thai", 102: "taekwondo", 103: "martial_arts", 104: "kickboxing",
+    108: "stair_climbing", 109: "aerobics", 111: "mass_gymnastics", 112: "latin_dance",
+    113: "jazz_dance", 114: "cardio_combat", 115: "hula_hoop", 116: "frisbee", 117: "darts",
+    118: "kite_flying", 119: "tug_of_war", 122: "beach_volleyball", 129: "parkour",
+    130: "cross_training", 131: "race_walking", 132: "driving", 138: "dragon_boat",
+    140: "kayaking", 141: "water_rowing", 143: "spinning", 144: "air_walker", 145: "wall_ball",
+    146: "folk_dance", 147: "jujitsu", 148: "fencing", 149: "horizontal_bar",
+    150: "parallel_bars", 151: "billiards", 152: "sepak_takraw", 153: "dodgeball",
+    154: "water_polo", 155: "finswimming", 156: "artistic_swimming", 157: "snorkeling",
+    158: "ice_hockey", 159: "swinging", 160: "shuffleboard", 161: "table_football",
+    162: "shuttlecock", 163: "somatosensory_game", 164: "futsal", 165: "hip_hop",
+    166: "pole_dance", 167: "battle_rope", 168: "breaking", 169: "hacky_sack", 170: "bocce",
+    171: "jai_alai", 172: "flowriding", 173: "chess", 174: "checkers", 175: "weiqi",
+    176: "bridge", 177: "board_game", 184: "bouldering", 185: "modern_dance", 188: "floorball",
+    189: "esports", 191: "soccer", 192: "run", 193: "fishing", 206: "e_bike",
+    211: "road_cycling", 215: "dog_walking", 216: "padel", 223: "activity", 224: "hiking",
+    225: "rucking",
+}
+
+ZEPP_INVALID = 255  # valor que o Zepp usa para "sem leitura" em Charge e Readiness
+
+
+def _num(v) -> float | None:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if f > 0 else None
+
+
+def _local_date(ms: int | float) -> str:
+    return datetime.fromtimestamp(ms / 1000.0, tz=timezone.utc).astimezone(LOCAL_TZ).date().isoformat()
+
+
+def _event_value(ev: dict) -> dict:
+    val = ev.get("value")
+    if isinstance(val, str):
+        try:
+            val = json.loads(val)
+        except ValueError:
+            return {}
+    return val if isinstance(val, dict) else {}
+
+
+def _readiness_by_date(events: list[dict]) -> dict[str, dict]:
+    out = {}
+    for ev in sorted(events or [], key=lambda e: e.get("timestamp", 0)):
+        v = _event_value(ev)
+        ts = v.get("timestamp") or ev.get("timestamp")
+        if not ts:
+            continue
+        def ok(key):
+            x = v.get(key)
+            return x if isinstance(x, (int, float)) and 0 < x < ZEPP_INVALID else None
+        out[_local_date(ts)] = {
+            "score": ok("rdnsScore"),
+            "hrvScore": ok("hrvScore"),
+            "rhrScore": ok("rhrScore"),
+            "skinTempScore": ok("skinTempScore"),
+            "sleepHRV": ok("sleepHRV"),
+            "sleepRHR": ok("sleepRHR"),
+            "hrvBaseline": ok("hrvBaseline"),
+            "rhrBaseline": ok("rhrBaseline"),
+        }
+    return out
+
+
+def _charge_by_date(events: list[dict]) -> dict[str, dict]:
+    """Charge (bateria corporal do Zepp): mín/máx/último valor válido por dia local."""
+    per_day: dict[str, list[tuple[int, int]]] = {}
+    for ev in events or []:
+        v = _event_value(ev)
+        start = v.get("startTime") or ev.get("timestamp")
+        if not start:
+            continue
+        for smp in v.get("samples") or []:
+            total = smp.get("total") if isinstance(smp, dict) else None
+            if not isinstance(total, (int, float)) or not 0 <= total <= 100:
+                continue
+            t = start + (smp.get("s") or 0)
+            per_day.setdefault(_local_date(t), []).append((t, int(total)))
+    out = {}
+    for d, pts in per_day.items():
+        pts.sort()
+        vals = [p[1] for p in pts]
+        out[d] = {"low": min(vals), "high": max(vals), "last": vals[-1]}
+    return out
+
+
+def _stress_by_date(events: list[dict]) -> dict[str, dict]:
+    """Estresse do dia inteiro: média e máximo por dia local, a partir dos pontos."""
+    per_day: dict[str, list[int]] = {}
+    for ev in events or []:
+        pts = ev.get("data")
+        if isinstance(pts, str):
+            try:
+                pts = json.loads(pts)
+            except ValueError:
+                pts = []
+        for p in pts or []:
+            if isinstance(p, dict) and p.get("time") and isinstance(p.get("value"), (int, float)) and p["value"] > 0:
+                per_day.setdefault(_local_date(p["time"]), []).append(int(p["value"]))
+    return {d: {"average": round(sum(v) / len(v)), "max": max(v)} for d, v in per_day.items() if v}
+
+
+def _daily_health_by_date(events: list[dict]) -> dict[str, dict]:
+    out = {}
+    for ev in events or []:
+        for smp in _event_value(ev).get("samples") or []:
+            if isinstance(smp, dict) and smp.get("dateString"):
+                out[smp["dateString"]] = smp
+    return out
+
+
+def normalize_zepp_workouts(workouts: list[dict]) -> list[dict]:
+    """Treinos do Zepp no mesmo formato simplificado usado para o Garmin em calc_training_load."""
+    acts = []
+    for w in workouts or []:
+        try:
+            start = int(w.get("trackid"))
+        except (TypeError, ValueError):
+            continue
+        end = _num(w.get("end_time"))
+        try:
+            sport = ZEPP_SPORT_TYPES.get(int(w.get("type")), f"zepp_type_{w.get('type')}")
+        except (TypeError, ValueError):
+            sport = "unknown"
+        te, ate = _num(w.get("te")), _num(w.get("anaerobic_te"))
+        acts.append({
+            "id": f"zepp_{start}",
+            "name": w.get("sport_title") or sport.replace("_", " ").capitalize(),
+            "sport_type": sport,
+            "start_date": datetime.fromtimestamp(start, tz=timezone.utc).astimezone(LOCAL_TZ).strftime("%Y-%m-%d %H:%M:%S"),
+            "moving_time_seconds": _num(w.get("run_time")),
+            "elapsed_time_seconds": (end - start) if end and end > start else _num(w.get("run_time")),
+            "distance_meters": _num(w.get("dis")),
+            "average_heartrate": _num(w.get("avg_heart_rate")),
+            "max_heartrate": _num(w.get("max_heart_rate")),
+            "average_watts": _num(w.get("average_power")),
+            "weighted_average_watts": None,
+            "garmin_vo2max": _num(w.get("VO2_max")),  # chave usada por calc_training_load (VO2máx do dispositivo)
+            "aerobic_training_effect": round(te / 10, 1) if te else None,  # Zepp envia x10 (38 = 3,8)
+            "anaerobic_training_effect": round(ate / 10, 1) if ate else None,
+            "activity_training_load": _num(w.get("exercise_load")) or _num(w.get("training_load")),
+            "source": "zepp",
+        })
+    acts.sort(key=lambda a: a["start_date"])
+    return acts
+
+
+def build_briefing_report(raw: dict, history_days: int = 28) -> dict:
+    """Converte os dados brutos do Zepp para o esquema lido pelo briefing e pelo dashboard."""
+    today = datetime.now(LOCAL_TZ).date()
+    dates = [(today - timedelta(days=i)).isoformat() for i in range(history_days - 1, -1, -1)]
+
+    # Noites sem duração (pontuação 0 e estágios zerados) contam como "sem dado"
+    sleep_by_date = {d: v for d, v in parse_band_data_sleep_scores(
+        (raw.get("sleepData") or {}).get("bandPayload") or []).items() if v.get("durationMinutes")}
+    hrv_by_date = {r["date"]: r for r in raw.get("vfcDiaria") or []}
+    readiness = _readiness_by_date(raw.get("readiness"))
+    charge = _charge_by_date(raw.get("bodyBattery"))
+    stress = _stress_by_date(raw.get("allDayStress"))
+    health = _daily_health_by_date(raw.get("dailyHealth"))
+
+    def hrv_weekly(d: str) -> float | None:
+        end = date.fromisoformat(d)
+        vals = [hrv_by_date[k]["mean"] for k in ((end - timedelta(days=i)).isoformat() for i in range(7)) if k in hrv_by_date]
+        return round(sum(vals) / len(vals)) if vals else None
+
+    def rhr(d: str) -> int | None:
+        return (readiness.get(d) or {}).get("sleepRHR") or (sleep_by_date.get(d) or {}).get("restingHeartRate")
+
+    def secs(minutes):
+        return int(minutes * 60) if isinstance(minutes, (int, float)) else None
+
+    daily = []
+    for d in dates:
+        sl, hv, rd, ch = sleep_by_date.get(d) or {}, hrv_by_date.get(d) or {}, readiness.get(d) or {}, charge.get(d) or {}
+        daily.append({
+            "date": d,
+            "sleep": {
+                "score": sl.get("sleepScore") if sl.get("durationMinutes") else None,
+                "totalSeconds": secs(sl.get("durationMinutes")) if sl.get("durationMinutes") else None,
+                "deepSeconds": secs(sl.get("deepSleepMinutes")),
+                "lightSeconds": secs(sl.get("lightSleepMinutes")),
+                "remSeconds": secs(sl.get("remSleepMinutes")),
+                "awakeSeconds": secs(sl.get("awakeMinutes")),
+            },
+            "hrv": {
+                "lastNightAvg": hv.get("roundedValue"),
+                "weeklyAvg": hrv_weekly(d),
+                "balancedLow": None,
+                "balancedUpper": None,
+                "status": None,
+            },
+            "restingHeartRate": rhr(d),
+            "readiness": {"score": rd.get("score"), "level": None},
+            "bodyBattery": {"low": ch.get("low"), "high": ch.get("high")},
+            "stressAvg": (stress.get(d) or {}).get("average"),
+        })
+
+    # Retrato do dia (última noite / hoje)
+    last_sleep_date = max(sleep_by_date) if sleep_by_date else None
+    sl = sleep_by_date.get(last_sleep_date) or {}
+    last_hrv_date = max(hrv_by_date) if hrv_by_date else None
+    last_rd_date = max(readiness) if readiness else None
+    rd = readiness.get(last_rd_date) or {}
+    ch_today = charge.get(today.isoformat()) or {}
+    hl_today = health.get(today.isoformat()) or {}
+    st_today = stress.get(today.isoformat()) or {}
+
+    loads = sorted(raw.get("trainingLoad") or [], key=lambda x: x.get("dayId") or "")
+    last_load = loads[-1] if loads else {}
+    vo2s = sorted(raw.get("vo2Max") or [], key=lambda x: x.get("dayId") or "")
+    vo2 = next((_num(x.get("vo2Max") or x.get("vo2max") or x.get("value")) for x in reversed(vo2s)), None)
+
+    profile = (raw.get("userProfile") or {}).get("data") or {}
+    weight = _num(profile.get("weight_float")) or _num(profile.get("weight"))
+    gender = {1: "MALE", 0: "FEMALE"}.get(profile.get("gender"))
+
+    return {
+        "metadata": {
+            "date": today.isoformat(),
+            "platform": "ZEPP",
+            "fetchedAt": raw.get("fetchedAt"),
+            "gender": gender,
+            "birthDate": profile.get("birthday"),
+            "userProfileWeightKg": weight,
+        },
+        "metrics": {
+            "dailySummary": {
+                "steps": hl_today.get("totalSteps"),
+                "stepGoal": hl_today.get("stepGoal"),
+                "activeCalories": hl_today.get("totalCalories"),
+                "restingHeartRate": rhr(last_rd_date) if last_rd_date else None,
+                "stress": {"average": st_today.get("average"), "max": st_today.get("max")},
+            },
+            "sleep": {
+                "date": last_sleep_date,
+                "sleepScore": sl.get("sleepScore"),
+                "durationSeconds": secs(sl.get("durationMinutes")) if sl.get("durationMinutes") else None,
+                "durationFormatted": sl.get("durationFormatted"),
+                "deepSleepSeconds": secs(sl.get("deepSleepMinutes")),
+                "lightSleepSeconds": secs(sl.get("lightSleepMinutes")),
+                "remSleepSeconds": secs(sl.get("remSleepMinutes")),
+                "awakeSeconds": secs(sl.get("awakeMinutes")),
+                "sleepStartLocal": sl.get("sleepStart"),
+                "sleepEndLocal": sl.get("sleepEnd"),
+                "restingHeartRate": sl.get("restingHeartRate"),
+                "avgOvernightHrv": (hrv_by_date.get(last_sleep_date) or {}).get("roundedValue"),
+            } if sl else {"status": "Sem dados de sono disponíveis"},
+            "hrv": {
+                "date": last_hrv_date,
+                "lastNightAvg": (hrv_by_date.get(last_hrv_date) or {}).get("roundedValue"),
+                "weeklyAvg": hrv_weekly(last_hrv_date) if last_hrv_date else None,
+                "zeppBaseline": rd.get("hrvBaseline"),
+                "status": None,
+            },
+            "bodyBattery": {
+                "name": "Charge",
+                "current": ch_today.get("last"),
+                "highest": ch_today.get("high"),
+                "lowest": ch_today.get("low"),
+            },
+            "trainingReadiness": {"date": last_rd_date, **rd} if rd else {"status": "Readiness não disponível"},
+            "trainingStatus": {
+                "vo2Max": vo2,
+                "zeppWeeklyTrainingLoad": {
+                    "date": last_load.get("dayId"),
+                    "value": last_load.get("wtlSum"),
+                    "optimalMin": last_load.get("wtlSumOptimalMin"),
+                    "optimalMax": last_load.get("wtlSumOptimalMax"),
+                    "overreaching": last_load.get("wtlSumOverreaching"),
+                } if last_load else None,
+            },
+            "bodyComposition": {"weightKg": weight, "source": "zepp_user_profile"} if weight else {},
+        },
+        "history": {"daily": daily},
+        "deviceActivities": normalize_zepp_workouts((raw.get("workouts") or {}).get("run")),
+    }
+
+
+
 def main():
     parser = argparse.ArgumentParser(description="Coletar TODAS as métricas disponíveis da API Cloud do Zepp.")
     parser.add_argument("--output", type=str, default="zepp_data.json", help="Caminho do arquivo JSON de saída")
     parser.add_argument("--days", type=int, default=7, help="Número de dias de histórico a buscar (default: 7)")
+    parser.add_argument("--report", type=str, default=None,
+                        help="Gera também o arquivo no formato do briefing (ex.: zepp_report.json)")
     args = parser.parse_args()
+
+    history_days = int(os.getenv("HISTORY_DAYS", "28"))
+    if args.report:
+        # +7 dias para a média de 7 noites da VFC já valer no primeiro dia do histórico
+        args.days = max(args.days, history_days + 7)
 
     app_token, user_id, host = obtain_zepp_credentials()
 
@@ -662,7 +986,7 @@ def main():
     weight_data = client.get_weight_records(inicio, agora)
 
     print("  -> Coletando dados de treino, sono e perfil do usuário...")
-    workouts_run = client.get_sport_history("run")
+    workouts_run = client.get_sport_history(agora - timedelta(days=max(args.days, WORKOUT_HISTORY_DAYS)), agora)
     band_payload = client.get_band_data(inicio_date, agora_date)
     manual_sleep = client.get_manual_data("sleep")
     user_info = client.get_user_info()
@@ -736,11 +1060,11 @@ def main():
         "durationFormatted": dur_fmt,
         "restingHeartRate": latest_sleep_rhr or latest_sc.get("restingHeartRate"),
         "readingCount": ultimo_vfc.get("readingCount"),
-        "source": "Zepp Cloud API (Amazfit Helio Strap)"
+        "source": "Zepp Cloud API"
     }
 
     output_data = {
-        "source": "Zepp Cloud API (Amazfit Helio Strap)",
+        "source": "Zepp Cloud API",
         "fetchedAt": agora.isoformat(),
         "userProfile": user_info,
         "cardiovascular": {
@@ -807,6 +1131,17 @@ def main():
     except Exception as e:
         print(f"Erro ao salvar JSON de saída: {e}", file=sys.stderr)
         sys.exit(1)
+
+    if args.report:
+        report = build_briefing_report(output_data, history_days)
+        try:
+            with open(args.report, "w", encoding="utf-8") as f:
+                json.dump(report, f, indent=2, ensure_ascii=False)
+            print(f"Relatório no formato do briefing salvo em: {args.report} "
+                  f"({len(report['history']['daily'])} dias, {len(report['deviceActivities'])} treinos)")
+        except Exception as e:
+            print(f"Erro ao salvar relatório do briefing: {e}", file=sys.stderr)
+            sys.exit(1)
 
 
 if __name__ == "__main__":

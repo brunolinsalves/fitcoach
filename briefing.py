@@ -2,9 +2,10 @@
 """
 briefing.py
 
-Orchestrator script for the Garmin Daily Briefing.
+Orchestrator script for the Daily Briefing.
+The wearable platform is chosen by DATA_PLATFORM in .env (GARMIN or ZEPP).
 Sequentially runs:
-  1. fetch_garmin.py   — pull health/physiological data from Garmin Connect
+  1. fetch_garmin.py / fetch_zepp.py — pull health/physiological data from the platform
   2. fetch_strava.py   — pull activities from Strava (incl. MyWhoosh cycling)
   3. calc_training_load.py — merge, deduplicate, calculate TRIMP + ACWR
   4. interpret_briefing.py — generate AI-powered daily briefing
@@ -18,6 +19,8 @@ import webbrowser
 from pathlib import Path
 from dotenv import load_dotenv
 import datetime
+
+from platform_config import get_platform, labels_for
 
 # Store the original print function to avoid recursion
 _print = print
@@ -46,7 +49,7 @@ def print(*args, **kwargs):
 load_dotenv()
 
 def parse_arguments():
-    parser = argparse.ArgumentParser(description="Orchestrator for Garmin Daily Briefing.")
+    parser = argparse.ArgumentParser(description="Orchestrator for the Daily Briefing (Garmin or Zepp).")
     parser.add_argument(
         "--date",
         type=str,
@@ -61,13 +64,13 @@ def parse_arguments():
     parser.add_argument(
         "--no-strava",
         action="store_true",
-        help="Skip Strava data fetching (use only Garmin data)"
+        help="Skip Strava data fetching (use only the platform data)"
     )
     parser.add_argument(
         "--output",
         type=str,
-        default="garmin_data.json",
-        help="Path to the JSON cache file (default: garmin_data.json)"
+        default=None,
+        help="Path to the JSON cache file (default: garmin_data.json or zepp_report.json, by DATA_PLATFORM)"
     )
     return parser.parse_args()
 
@@ -162,6 +165,10 @@ def send_email_if_enabled(project_dir: Path, date_arg: str | None, output_path: 
 def main():
     args = parse_arguments()
     project_dir = Path(__file__).parent.resolve()
+    platform = get_platform()
+    platform_name = labels_for(platform)["name"]
+    if not args.output:
+        args.output = "zepp_report.json" if platform == "ZEPP" else "garmin_data.json"
     
     # Locate the python interpreter in the virtual environment
     venv_python = project_dir / ".venv" / "bin" / "python3"
@@ -174,14 +181,19 @@ def main():
     strava_path = os.path.join(project_dir, "strava_activities.json")
     
     if not args.cached:
-        # Step 1: Garmin data collection
-        fetch_cmd = [python_exe, str(project_dir / "fetch_garmin.py"), "--output", output_path]
-        if args.date:
-            fetch_cmd.extend(["--date", args.date])
-        
+        # Step 1: platform data collection
+        if platform == "ZEPP":
+            if args.date:
+                print("    Aviso: --date não é suportado com DATA_PLATFORM=ZEPP; usando os dados até hoje.", file=sys.stderr)
+            fetch_cmd = [python_exe, str(project_dir / "fetch_zepp.py"), "--report", output_path]
+        else:
+            fetch_cmd = [python_exe, str(project_dir / "fetch_garmin.py"), "--output", output_path]
+            if args.date:
+                fetch_cmd.extend(["--date", args.date])
+
         print()
-        if not run_step("[Layer 1a] Collecting data from Garmin Connect (Forerunner 265)...", fetch_cmd, project_dir):
-            print("Error: Garmin data collection failed. Cannot continue.", file=sys.stderr)
+        if not run_step(f"[Layer 1a] Collecting data from {platform_name}...", fetch_cmd, project_dir):
+            print(f"Error: {platform_name} data collection failed. Cannot continue.", file=sys.stderr)
             sys.exit(1)
         print()
 
@@ -197,15 +209,15 @@ def main():
     else:
         print(f"\n>>> [Layers 1a-1b] Skipping API calls. Using cached files.\n")
 
-    # Check if garmin_data.json exists
+    # Check if the platform data file exists
     if not os.path.exists(output_path):
         print(f"Error: '{output_path}' does not exist. Run without --cached first.", file=sys.stderr)
         sys.exit(1)
 
-    # Calculate combined training load & merge Strava metrics into garmin_data.json
+    # Calculate combined training load & merge Strava metrics into the data file
     load_cmd = [
         python_exe, str(project_dir / "calc_training_load.py"),
-        "--garmin-data", output_path,
+        "--data", output_path,
         "--strava-data", strava_path,
     ]
     if args.date:
@@ -221,7 +233,7 @@ def main():
     # Step 5: Generate Dashboard
     dashboard_cmd = [
         python_exe, str(project_dir / "generate_dashboard.py"),
-        "--garmin-data", output_path,
+        "--data", output_path,
         "--briefing", str(project_dir / "briefing.json"),
         "--output", str(project_dir / "dashboard.html")
     ]

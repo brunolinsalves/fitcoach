@@ -170,7 +170,7 @@ ol.refs a { color: var(--s1); word-break: break-word; }
 
   <section class="card" id="sec-refs" aria-labelledby="h-refs">
     <h2 id="h-refs">Referências citadas</h2>
-    <p class="sub">A IA só pode citar fontes desta lista fixa (artigos científicos e documentação oficial da Garmin). Citações fora dela são descartadas automaticamente.</p>
+    <p class="sub">A IA só pode citar fontes desta lista fixa (artigos científicos e documentação oficial do fabricante). Citações fora dela são descartadas automaticamente.</p>
     <ol class="refs" id="refs"></ol>
     <p class="small" id="validation"></p>
   </section>
@@ -184,6 +184,8 @@ ol.refs a { color: var(--s1); word-break: break-word; }
   "use strict";
   const D = JSON.parse(document.getElementById("data").textContent);
   const ctx = D.ctx, B = D.briefing || {}, T = D.today || {};
+  const P = D.platform || { name: "Garmin", source: "Garmin Connect", readiness: "Training Readiness", battery: "Body Battery" };
+  const SRC = P.name + (P.hasStrava ? " + Strava" : "");
   const ROWS = ctx.rows || [];
   const REF_BY_ID = Object.fromEntries((D.references || []).map(r => [r.id, r]));
   const refOrder = [];
@@ -227,7 +229,7 @@ ol.refs a { color: var(--s1); word-break: break-word; }
   // ---------- header / banner / summary ----------
   const p = ctx.periodo || {};
   document.getElementById("period").textContent =
-    p.inicio ? `Período: ${fmtDate(p.inicio)} a ${fmtDate(p.fim)} (${p.dias} dias) · Garmin Forerunner 265 + Strava · gerado em ${D.generatedAt}` : "Sem histórico disponível.";
+    p.inicio ? `Período: ${fmtDate(p.inicio)} a ${fmtDate(p.fim)} (${p.dias} dias) · ${SRC} · gerado em ${D.generatedAt}` : "Sem histórico disponível.";
   if (B.aviso) {
     const b = el("div", "banner"); b.appendChild(el("strong", null, "Aviso: ")); b.appendChild(document.createTextNode(B.aviso));
     document.getElementById("banner").appendChild(b);
@@ -243,7 +245,7 @@ ol.refs a { color: var(--s1); word-break: break-word; }
     ["sono_horas", "Sono por noite", "h", 2, v => hm(v)],
     ["vfc_noite_ms", "VFC noturna", "ms", 1],
     ["fc_repouso_bpm", "FC de repouso", "bpm", 1],
-    ["prontidao", "Prontidão (Garmin)", "/100", 0],
+    ["prontidao", `Prontidão (${P.name})`, "/100", 0],
     ["acwr", "ACWR (carga aguda:crônica)", "", 2],
   ];
   const tilesEl = document.getElementById("tiles");
@@ -427,7 +429,7 @@ ol.refs a { color: var(--s1); word-break: break-word; }
           rows: visibleRows().map(r => [fmtDate(r.date), hm(r.sleep_h), hm(r.deep_h), hm(r.light_h), hm(r.rem_h), hm(r.awake_h), num(r.sleep_score, 0)]) })
       },
       {
-        title: "Pontuação de sono (Garmin, 0–100)",
+        title: `Pontuação de sono (${P.name}, 0–100)`,
         build: () => ({
           data: { labels: L(), datasets: [line("Pontuação de sono", col("sleep_score"), css("--s1"), { pointRadius: 3 })] },
           options: baseOptions({ plugins: { legend: { display: false } }, scales: { y: { suggestedMin: 40, suggestedMax: 100 } } })
@@ -437,13 +439,13 @@ ol.refs a { color: var(--s1); word-break: break-word; }
     ],
     vfc: [
       {
-        title: "VFC noturna (ms) e faixa de base pessoal",
-        caption: "Faixa cinza: sua faixa \"equilibrada\" calculada pela Garmin. O status compara a média de 7 dias com essa faixa.",
+        title: P.hrvTitle || "VFC noturna (ms)",
+        caption: P.hrvCaption,
         build: () => ({
           data: { labels: L(), datasets: [
             line("VFC da noite", col("hrv"), css("--s1"), { pointRadius: 3 }),
             line("Média de 7 dias", col("hrv_weekly"), css("--s2")),
-            line("Faixa de base (Garmin)", col("hrv_up"), css("--band"), { borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: "+1", backgroundColor: css("--band") }),
+            line(`Faixa de base (${P.name})`, col("hrv_up"), css("--band"), { borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: "+1", backgroundColor: css("--band") }),
             line("_low", col("hrv_low"), css("--band"), { borderWidth: 0, pointRadius: 0, pointHitRadius: 0 }),
           ] },
           options: baseOptions({ plugins: { legend: { labels: { filter: i => !i.text.startsWith("_") } },
@@ -466,8 +468,8 @@ ol.refs a { color: var(--s1); word-break: break-word; }
     ],
     prontidao: [
       {
-        title: "Prontidão para treino (Training Readiness, 0–100)",
-        caption: "Valor da manhã (após acordar). Faixas Garmin: 1–24 Ruim · 25–49 Baixa · 50–74 Moderada · 75–94 Alta · 95–100 Ótima.",
+        title: `Prontidão para treino (${P.readiness}, 0–100)`,
+        caption: P.readinessCaption,
         build: () => ({
           data: { labels: L(), datasets: [line("Prontidão", col("readiness"), css("--s1"), { pointRadius: 3 })] },
           options: baseOptions({
@@ -480,10 +482,10 @@ ol.refs a { color: var(--s1); word-break: break-word; }
           rows: visibleRows().map(r => [fmtDate(r.date), num(r.readiness, 0), LEVEL[r.readiness_level] || r.readiness_level || "—"]) })
       },
       {
-        title: "Body Battery — mínimo e máximo do dia",
-        caption: "Cada barra vai do menor ao maior valor do dia (escala Garmin 5–100).",
+        title: `${P.battery} — mínimo e máximo do dia`,
+        caption: P.batteryCaption,
         build: () => ({
-          data: { labels: L(), datasets: [bars("Body Battery (mín–máx)",
+          data: { labels: L(), datasets: [bars(`${P.battery} (mín–máx)`,
             visibleRows().map(r => (r.bb_low != null && r.bb_high != null) ? [r.bb_low, r.bb_high] : null), css("--s1"),
             { borderRadius: 4, borderSkipped: false })] },
           options: baseOptions({
@@ -497,7 +499,7 @@ ol.refs a { color: var(--s1); word-break: break-word; }
     volume_intensidade: [
       {
         title: "Minutos de treino por dia",
-        caption: "Soma da duração das atividades de cada dia (Garmin + Strava, sem duplicatas).",
+        caption: `Soma da duração das atividades de cada dia (${SRC}, sem duplicatas).`,
         build: () => {
           const per = {};
           (ctx.activities || []).forEach(a => { per[a.date] = (per[a.date] || 0) + (a.duration_min || 0); });
@@ -534,12 +536,12 @@ ol.refs a { color: var(--s1); word-break: break-word; }
 
   const SECTIONS = [
     ["carga", "Carga de treinamento", () => [
-      ["Carga aguda Garmin (hoje)", num(T.garminAcuteLoad, 0)], ["Status de treino Garmin", TS[T.trainingStatus] || T.trainingStatus]]],
+      [`Carga aguda ${P.name} (hoje)`, num(T.garminAcuteLoad, 0)], [`Status de treino ${P.name}`, TS[T.trainingStatus] || T.trainingStatus]]],
     ["sono", "Sono", () => [["Pontuação de sono (última noite)", num(T.sleepScore, 0)]]],
-    ["vfc", "VFC — variabilidade da frequência cardíaca", () => [["Status VFC Garmin (hoje)", HRV_ST[T.hrvStatus] || T.hrvStatus]]],
+    ["vfc", "VFC — variabilidade da frequência cardíaca", () => [[`Status VFC ${P.name} (hoje)`, HRV_ST[T.hrvStatus] || T.hrvStatus]]],
     ["fc_repouso", "Frequência cardíaca de repouso", () => []],
     ["prontidao", "Recuperação e prontidão", () => [
-      ["Prontidão Garmin (hoje)", LEVEL[T.readinessLevel] || T.readinessLevel], ["Body Battery agora", num(T.bodyBatteryNow, 0)]]],
+      [`Prontidão ${P.name} (hoje)`, LEVEL[T.readinessLevel] || T.readinessLevel], [`${P.battery} agora`, num(T.bodyBatteryNow, 0)]]],
     ["volume_intensidade", "Volume e intensidade dos treinos", () => []],
   ];
 
@@ -579,8 +581,8 @@ ol.refs a { color: var(--s1); word-break: break-word; }
     const lb = T.loadBalance;
     if (!lb) return;
     const box = el("div", "chart-box");
-    box.appendChild(el("h3", null, "Foco de carga (Garmin, últimas 4 semanas)"));
-    box.appendChild(el("p", "caption", "Barra: carga acumulada por tipo de esforço. Área cinza: faixa-alvo sugerida pela Garmin."));
+    box.appendChild(el("h3", null, `Foco de carga (${P.name}, últimas 4 semanas)`));
+    box.appendChild(el("p", "caption", `Barra: carga acumulada por tipo de esforço. Área cinza: faixa-alvo sugerida pela ${P.name}.`));
     const rows = [["Aeróbico baixo", "aerobicLow"], ["Aeróbico alto", "aerobicHigh"], ["Anaeróbico", "anaerobic"]];
     const max = Math.max(...rows.map(([, k]) => Math.max(lb[k] || 0, lb[k + "TargetMax"] || 0))) || 1;
     const wrap = el("div", "loadbal");
@@ -702,7 +704,7 @@ ol.refs a { color: var(--s1); word-break: break-word; }
   if (v.interpretacoes_removidas) vt.push(`${v.interpretacoes_removidas} interpretação(ões) sem referência removida(s)`);
   document.getElementById("validation").textContent = vt.length ? "Validação automática: " + vt.join(" · ") + "." : "Validação automática: todas as citações da IA estão no catálogo.";
   document.getElementById("footer").textContent =
-    "Fontes dos dados: Garmin Connect (sono, VFC, FC de repouso, prontidão, Body Battery, status de treino) e Strava. TRIMP, cargas EWMA, ACWR, médias e correlações são calculados pelo FitCoach a partir desses dados. Textos educativos gerados por IA; não substituem orientação médica ou profissional.";
+    `Fontes dos dados: ${P.source} (sono, VFC, FC de repouso, prontidão, ${P.battery})${P.hasStrava ? " e Strava" : ""}. TRIMP, cargas EWMA, ACWR, médias e correlações são calculados pelo FitCoach a partir desses dados. Textos educativos gerados por IA; não substituem orientação médica ou profissional.`;
 
   // ---------- filter + theme ----------
   document.querySelectorAll(".filters button").forEach(btn => btn.addEventListener("click", () => {
