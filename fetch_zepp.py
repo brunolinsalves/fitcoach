@@ -18,7 +18,8 @@ Fetches ALL available metrics exposed by Zepp Cloud API:
   - Weight records & Workouts history (run, walking, ride, swimming)
   - User profile & Blood Pressure
 
-Requires ZEPP_APP_TOKEN and ZEPP_USER_ID configured in .env.
+Requires ZEPP_EMAIL and ZEPP_PASSWORD in .env (web-client login, does not log the phone out),
+or ZEPP_APP_TOKEN and ZEPP_USER_ID set manually.
 """
 
 import argparse
@@ -113,9 +114,6 @@ def extract_numeric_value(val_raw, preferred_keys=("rmssd", "val", "value", "sco
     return None
 
 
-ZEPP_TOKEN_CACHE_FILE = ".zepp_tokens.json"
-
-
 class ZeppAPIClient:
     """Comprehensive client for Zepp (Huami) Cloud API endpoints."""
 
@@ -148,7 +146,7 @@ class ZeppAPIClient:
                     self._retried_401 = True
                     old_uid = self.user_id
                     print(f"Aviso Zepp API: Token expirou (HTTP 401) em {path}. Renovando autenticação...", file=sys.stderr)
-                    new_token, new_uid = obtain_zepp_credentials(force_refresh=True)
+                    new_token, new_uid, _ = obtain_zepp_credentials()
                     if new_token and new_uid:
                         self.apptoken = new_token
                         self.user_id = new_uid
@@ -524,82 +522,100 @@ def parse_vfc_diaria_zepp_events(raw_events_hrv: list[dict]) -> list[dict]:
     return final_results
 
 
-def save_cached_zepp_tokens(app_token: str, user_id: str):
-    """Salva os tokens do Zepp no arquivo de cache .zepp_tokens.json."""
-    data = {
-        "app_token": app_token,
-        "user_id": user_id,
-        "updated_at": datetime.now(timezone.utc).isoformat()
-    }
+# Login como cliente WEB (o mesmo fluxo de user.zepp.com/universalLogin usado pelo
+# watchface.zepp.com). O login de app (huami_token: app_name=com.huami.midong,
+# device_model=android_phone) ocupa a única sessão de app da conta e desloga o
+# celular; a sessão web convive com ela.
+ZEPP_WEB_APP_NAME = "com.huami.webapp"
+ZEPP_API_USER_URL = "https://api-user.huami.com"
+ZEPP_ACCOUNT_URL = "https://account.huami.com"
+
+
+def _host_from_domains(domains: list | None) -> str | None:
+    """Extrai o host regional da API de dados (ex.: api-mifit-us3.zepp.com) da resposta do login."""
+    for d in domains or []:
+        if isinstance(d, dict) and d.get("host") == "api-mifit.huami.com":
+            cnames = d.get("cnames") or []
+            if cnames:
+                return str(cnames[0])
+    return None
+
+
+def zepp_web_login(email: str, password: str) -> tuple[str, str, str | None]:
+    """Faz login web no Zepp e retorna (app_token, user_id, host_regional)."""
+    resp = requests.post(
+        f"{ZEPP_API_USER_URL}/registrations/{quote(email, safe='@')}/tokens",
+        data={
+            "country_code": "BR",
+            "password": password,
+            "name": email,
+            "client_id": "HuaMi",
+            "state": "REDIRECTION",
+            "token": "access",
+            "redirect_uri": "https://s3-us-west-2.amazonaws.com/hm-registration/successsignin.html",
+            "json_response": "true",
+        },
+        headers={"app_name": ZEPP_WEB_APP_NAME},
+        timeout=20,
+        allow_redirects=False,
+    )
     try:
-        with open(ZEPP_TOKEN_CACHE_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
-    except Exception as e:
-        print(f"Aviso: Não foi possível salvar o cache de tokens Zepp em {ZEPP_TOKEN_CACHE_FILE}: {e}", file=sys.stderr)
+        tokens = resp.json()
+    except ValueError:
+        tokens = {}
+    access = tokens.get("access")
+    if resp.status_code != 200 or not access:
+        raise RuntimeError(f"e-mail/senha recusados (HTTP {resp.status_code}, erro={tokens.get('error')})")
+
+    resp = requests.post(
+        f"{ZEPP_ACCOUNT_URL}/v2/client/login",
+        data={
+            "country_code": tokens.get("country_code") or "BR",
+            "app_name": ZEPP_WEB_APP_NAME,
+            "third_name": "huami",
+            "grant_type": "access_token",
+            "code": access,
+            "device_id": "02:00:00:00:00:00",
+            "device_model": "web",
+            "app_version": "4.3.0",
+            "allow_registration": "false",
+            "dn": "account.huami.com,api-user.huami.com,auth.huami.com,api-mifit.huami.com,api-open.huami.com",
+        },
+        timeout=20,
+    )
+    try:
+        login = resp.json()
+    except ValueError:
+        login = {}
+    token_info = login.get("token_info") or {}
+    app_token, user_id = token_info.get("app_token"), token_info.get("user_id")
+    if resp.status_code != 200 or login.get("result") != "ok" or not app_token or not user_id:
+        raise RuntimeError(f"login recusado (HTTP {resp.status_code}, result={login.get('result')})")
+    return str(app_token), str(user_id), _host_from_domains(login.get("domains"))
 
 
-def obtain_zepp_credentials(force_refresh: bool = False) -> tuple[str, str]:
+def obtain_zepp_credentials() -> tuple[str, str, str]:
     """
-    Obtém app_token e user_id para autenticação na API do Zepp.
-    1. Se force_refresh == False, verifica se existe token válido salvo em .zepp_tokens.json.
-    2. Se não houver cache ou se force_refresh == True (e.g. 401), realiza autenticação via huami_token,
-       salva o novo token no cache e o retorna.
+    Obtém (app_token, user_id, host) para a API do Zepp.
+    Com ZEPP_EMAIL/ZEPP_PASSWORD, faz login web a cada execução (não desloga o celular).
+    Sem eles, usa ZEPP_APP_TOKEN/ZEPP_USER_ID informados manualmente.
     """
-    # 1. Tentar ler do cache local se não for um refresh forçado
-    if not force_refresh and os.path.exists(ZEPP_TOKEN_CACHE_FILE):
-        try:
-            with open(ZEPP_TOKEN_CACHE_FILE, "r", encoding="utf-8") as f:
-                cache = json.load(f)
-            cached_token = cache.get("app_token")
-            cached_uid = cache.get("user_id")
-            if cached_token and cached_uid:
-                print(f"Usando app_token do Zepp salvo em cache ({ZEPP_TOKEN_CACHE_FILE}).")
-                return str(cached_token), str(cached_uid)
-        except Exception as e:
-            print(f"Aviso: Erro ao ler cache de tokens {ZEPP_TOKEN_CACHE_FILE}: {e}", file=sys.stderr)
-
-    # 2. Se force_refresh ou sem cache, autenticar via ZEPP_EMAIL e ZEPP_PASSWORD
-    app_token = os.getenv("ZEPP_APP_TOKEN")
-    user_id = os.getenv("ZEPP_USER_ID")
     email = os.getenv("ZEPP_EMAIL")
     password = os.getenv("ZEPP_PASSWORD")
 
     if email and password:
-        print(f"Autenticando na plataforma Zepp ({email}) via huami_token...")
         try:
-            from huami_token.zepp import ZeppSession
-            session = ZeppSession(username=email, password=password)
-            session.login()
-            if session.app_token and session.user_id:
-                print(f"Login Zepp realizado com sucesso! User ID: {session.user_id}")
-                t_str, u_str = str(session.app_token), str(session.user_id)
-                save_cached_zepp_tokens(t_str, u_str)
-                return t_str, u_str
+            app_token, user_id, host = zepp_web_login(email, password)
+            print(f"Login web no Zepp realizado. User ID: {user_id}")
+            return app_token, user_id, host or ZEPP_HOST
         except Exception as e:
-            print(f"Aviso: Falha na autenticação via biblioteca Python (huami_token): {e}. Tentando CLI...", file=sys.stderr)
+            print(f"Erro: falha no login web do Zepp: {e}", file=sys.stderr)
+            sys.exit(1)
 
-        try:
-            import subprocess
-            cmd = ["huami-token", "-m", "amazfit", "-e", email, "-p", password, "-n"]
-            res = subprocess.run(cmd, capture_output=True, text=True, timeout=35)
-            token_found, uid_found = None, None
-            for line in res.stdout.splitlines():
-                if "app_token=" in line:
-                    token_found = line.split("app_token=")[1].strip()
-                if "User id:" in line:
-                    uid_found = line.split("User id:")[1].strip()
-            if token_found and uid_found:
-                print(f"Login Zepp via CLI realizado com sucesso! User ID: {uid_found}")
-                save_cached_zepp_tokens(token_found, uid_found)
-                return token_found, uid_found
-        except Exception as e:
-            print(f"Erro ao executar CLI huami-token: {e}", file=sys.stderr)
+    if ZEPP_APP_TOKEN and ZEPP_USER_ID and ZEPP_APP_TOKEN != "your_zepp_app_token":
+        return ZEPP_APP_TOKEN, ZEPP_USER_ID, ZEPP_HOST
 
-    if app_token and user_id and app_token != "your_zepp_app_token":
-        save_cached_zepp_tokens(app_token, user_id)
-        return app_token, user_id
-
-    print("Erro: ZEPP_EMAIL e ZEPP_PASSWORD (ou ZEPP_APP_TOKEN/ZEPP_USER_ID) precisam estar configurados no .env.", file=sys.stderr)
+    print("Erro: configure ZEPP_EMAIL e ZEPP_PASSWORD (ou ZEPP_APP_TOKEN/ZEPP_USER_ID) no .env.", file=sys.stderr)
     sys.exit(1)
 
 
@@ -609,10 +625,10 @@ def main():
     parser.add_argument("--days", type=int, default=7, help="Número de dias de histórico a buscar (default: 7)")
     args = parser.parse_args()
 
-    app_token, user_id = obtain_zepp_credentials()
+    app_token, user_id, host = obtain_zepp_credentials()
 
-    print(f"Coletando dados completos da API Cloud do Zepp ({ZEPP_HOST}) para os últimos {args.days} dias...")
-    client = ZeppAPIClient(app_token, user_id, ZEPP_HOST)
+    print(f"Coletando dados completos da API Cloud do Zepp ({host}) para os últimos {args.days} dias...")
+    client = ZeppAPIClient(app_token, user_id, host)
 
     agora = datetime.now(timezone.utc)
     inicio = agora - timedelta(days=args.days)
